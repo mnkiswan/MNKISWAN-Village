@@ -15,13 +15,38 @@ namespace Kingdom
             var t = new GameObject(name).transform;
             t.SetParent(parent, false); t.localPosition = pos; return t;
         }
+        // Shared smooth low-poly sphere for foliage and painted detail on phones.
+        static Mesh MobileSphere()
+        {
+            const int slices=12, bands=8;
+            var normals = new Vector3[(bands+1)*slices];
+            var vertices = new Vector3[normals.Length];
+            var faces = new List<int>(6*slices*(bands-1));
+            for (int j=0;j<=bands;j++)
+            for (int i=0;i<slices;i++)
+            {
+                float phi = Mathf.PI*j/bands, theta = 2*Mathf.PI*i/slices;
+                int a=j*slices+i, b=j*slices+(i+1)%slices;
+                normals[a]=new Vector3(Mathf.Sin(phi)*Mathf.Sin(theta),Mathf.Cos(phi),Mathf.Sin(phi)*Mathf.Cos(theta));
+                vertices[a]=normals[a]*.5f;
+                if (j==bands) continue;
+                if (j>0) { faces.Add(a); faces.Add(a+slices); faces.Add(b); }
+                if (j<bands-1) { faces.Add(b); faces.Add(a+slices); faces.Add(b+slices); }
+            }
+            return new Mesh {name="Mobile sphere", vertices=vertices, normals=normals, triangles=faces.ToArray()};
+        }
+
         public static Transform Shape(Transform parent, PrimitiveType type, int color, float x, float y, float z, float w, float h, float d, float roll = 0)
         {
             if (!Meshes.TryGetValue(type, out var mesh) || !mesh)
             {
-                var sample = GameObject.CreatePrimitive(type);
-                mesh = Meshes[type] = sample.GetComponent<MeshFilter>().sharedMesh;
-                Object.Destroy(sample);
+                if (type==Sphere && Title.Phone) mesh=Meshes[type]=MobileSphere();
+                else
+                {
+                    var sample = GameObject.CreatePrimitive(type);
+                    mesh = Meshes[type] = sample.GetComponent<MeshFilter>().sharedMesh;
+                    Object.Destroy(sample);
+                }
             }
             var go = new GameObject("Detail", typeof(MeshFilter), typeof(MeshRenderer));
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -38,6 +63,105 @@ namespace Kingdom
             }
             go.GetComponent<Renderer>().sharedMaterial = mat;
             return t;
+        }
+
+        // Use one palette texture with the existing lit material. Each rigid part
+        // gets a constant UV, so lighting, fog and colour stay consistent.
+        static readonly Dictionary<Material,Vector2> swatches = new();
+        static readonly Dictionary<(int,bool,int),Mesh> outfits = new();
+        static Texture2D palette;
+        static Material fabric;
+        static bool dirty;
+
+        static Vector2 Swatch(Material paint)
+        {
+            if (!palette)
+            {
+                palette = new Texture2D(256,1,TextureFormat.RGBA32,false)
+                    { filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp };
+                fabric = new Material(KingdomArt.Art.paint);
+                fabric.SetColor("_BaseColor", Color.white);
+                fabric.SetTexture("_BaseMap",palette);
+                swatches.Clear();
+            }
+            if (swatches.TryGetValue(paint,out var uv)) return uv;
+            int index=swatches.Count;
+            palette.SetPixel(index,0,paint.GetColor("_BaseColor"));
+            dirty=true;
+            return swatches[paint]=new Vector2((index+.5f)/palette.width,.5f);
+        }
+
+        static Mesh Pack(Transform pivot,List<MeshFilter> parts,Mesh cached=null)
+        {
+            if (!cached)
+            {
+                var pieces=new CombineInstance[parts.Count];
+                var uv=new List<Vector2>();
+                var local=pivot.worldToLocalMatrix;
+                for (int i=0;i<parts.Count;i++)
+                {
+                    var source=parts[i];
+                    var mesh=source.sharedMesh;
+                    pieces[i]=new CombineInstance { mesh=mesh, transform=local*source.transform.localToWorldMatrix };
+                    var color=Swatch(source.GetComponent<MeshRenderer>().sharedMaterial);
+                    for (int j=0;j<mesh.vertexCount;j++) uv.Add(color);
+                }
+                cached=new Mesh {name="Painted details"};
+                if (uv.Count>65535) cached.indexFormat=IndexFormat.UInt32;
+                cached.CombineMeshes(pieces);
+                cached.SetUVs(0,uv);
+                cached.UploadMeshData(true);
+            }
+            var batch=Node("Painted details",pivot,Vector3.zero);
+            batch.gameObject.AddComponent<MeshFilter>().sharedMesh=cached;
+            var renderer=batch.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=fabric;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+            foreach (var part in parts)
+            {
+                part.gameObject.SetActive(false);
+                Object.Destroy(part.gameObject);
+            }
+            return cached;
+        }
+
+        static void FlushPalette()
+        {
+            if (dirty) palette.Apply(false,false);
+            dirty=false;
+        }
+
+        public static void BatchVillage(Transform root,List<Mesh> owned)
+        {
+            // Keep the ground separate from tall objects that fade out when
+            // the camera passes behind them. Cull patches independently.
+            var tiles=new Dictionary<(int,int,bool),List<MeshFilter>>();
+            foreach (var part in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!part.sharedMesh.isReadable || part.transform.childCount!=0) continue;
+                var bounds=part.GetComponent<MeshRenderer>().bounds;
+                if (bounds.size.sqrMagnitude>400) continue;
+                var p=bounds.center;
+                var tile=(Mathf.FloorToInt(p.x/8),Mathf.FloorToInt(p.z/10),bounds.max.y>1.7f);
+                if (!tiles.TryGetValue(tile,out var group)) tiles[tile]=group=new List<MeshFilter>();
+                group.Add(part);
+            }
+            foreach (var parts in tiles.Values)
+                if (parts.Count>=2) owned.Add(Pack(root,parts));
+            FlushPalette();
+        }
+
+        public static void BatchOutfit(Transform pivot,int role,bool female,int joint)
+        {
+            var parts=new List<MeshFilter>();
+            foreach (Transform child in pivot)
+                if (child.childCount==0 && child.TryGetComponent<MeshFilter>(out var filter) &&
+                    filter.sharedMesh.isReadable) parts.Add(filter);
+            if (parts.Count<2) return;
+            var key=(role,female,joint);
+            outfits.TryGetValue(key,out var cached);
+            outfits[key]=Pack(pivot,parts,cached);
+            FlushPalette();
         }
 
         static readonly Dictionary<(float, float), Mesh> Rings = new();

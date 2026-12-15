@@ -13,9 +13,16 @@ namespace Kingdom
         Transform beacon, village;
         int sector = -1;
         Vector3 finale;
+        readonly List<Mesh> scenery = new();
+        void OnDestroy()
+        {
+            foreach (var mesh in scenery) Destroy(mesh);
+        }
+
         void BuildVillage()
         {
             village = Village.Build(transform);
+            if (Title.Phone) Grove.BatchVillage(village,scenery);
             foreach (var renderer in village.GetComponentsInChildren<MeshRenderer>())
                 if (renderer.bounds.max.y > 1.7f)
                 {
@@ -23,9 +30,10 @@ namespace Kingdom
                     bounds.Expand(2.5f);
                     walls.Add((renderer, bounds));
                 }
-            eye.farClipPlane = 65;
+            bool phone = Title.Phone;
+            eye.farClipPlane = phone ? 49 : 65;
             RenderSettings.fogStartDistance = 23;
-            RenderSettings.fogEndDistance = 57;
+            RenderSettings.fogEndDistance = phone ? 43 : 57;
             RenderSettings.fogColor = eye.backgroundColor = Grove.Tint(0xb5dcf4);
             RenderSettings.ambientSkyColor = Grove.Tint(0xfff4e1);
             RenderSettings.ambientEquatorColor = Grove.Tint(0xb4c7da);
@@ -39,6 +47,7 @@ namespace Kingdom
             light.color = Grove.Tint(Ink.Mint); light.range = 8; light.intensity = 9;
         }
 
+        SkinnedMeshRenderer partnerSkin;
         int locked = -1;
         float pitch, facingUntil;
         bool HasLock => locked >= Defense.Patrol && locked < King.Units.Count &&
@@ -49,14 +58,20 @@ namespace Kingdom
         }
         void GroundView()
         {
-            if (!HasLock) locked = -1;
+            if (!HasLock && locked>=0)
+                locked = TouchMode && phase==1 ? Defense.Nearest(King.Position.Value, 10) : -1;
             if (Input.GetKeyDown(KeyCode.Tab) || (!TouchMode && Input.GetMouseButtonDown(2))) ToggleLock();
             King.LockedEnemy = locked;
             if (HasLock)
             {
                 var delta = Defense.Flat(King.Units[locked].Point - King.Position.Value);
                 if (delta.sqrMagnitude > .3f)
-                    yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(delta.x, delta.z)*Mathf.Rad2Deg, 1-Mathf.Exp(-10*Time.deltaTime));
+                {
+                    float target = Mathf.Atan2(delta.x, delta.z)*Mathf.Rad2Deg;
+                    float step = Mathf.DeltaAngle(yaw,target)*(1-Mathf.Exp(-10*Time.deltaTime));
+                    float limit = 240*Time.deltaTime;
+                    yaw += TouchMode ? Mathf.Clamp(step,-limit,limit) : step;
+                }
             }
             else if (!TouchMode && Input.GetMouseButton(1))
                 pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -10, 12);
@@ -110,6 +125,14 @@ namespace Kingdom
                 }
             }
             var delta = (phase >= 3 ? finale : aim) + Vector3.up - eye.transform.position;
+            // SWAN can fly directly between MNKI and his shoulder camera.
+            // Only hide the local foreground obstruction while it covers the fight.
+            if (partnerSkin && !air)
+            {
+                var feet = eye.WorldToViewportPoint(swan.Root.position);
+                bool inFront = phase==1 && feet.z>0 && feet.z<delta.magnitude-.65f;
+                partnerSkin.forceRenderingOff = inFront && Mathf.Abs(feet.x-.47f)<.19f && feet.y<.8f;
+            }
             var ray = new Ray(eye.transform.position, delta);
             float distance = delta.magnitude;
             foreach (var (r, b) in walls)

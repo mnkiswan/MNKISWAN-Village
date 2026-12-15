@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2064%22%20fill%3D%22none%22%20stroke%3D%22%23ffbb30%22%20stroke-width%3D%226%22%20aria-hidden%3D%22true%22%3E%0A%3Cpath%20d%3D%22M60%202Q27%2034%2060%2059Q93%2034%2060%202ZM60%2059Q30%2063%2022%2016Q35%2020%2043%2029M60%2059Q90%2063%2098%2016Q85%2020%2077%2029M40%2057Q17%2058%203%2033L22%2039M80%2057Q103%2058%20117%2033L98%2039%22/%3E%0A%3C/svg%3E">
 <title>MNKISWAN • Homecoming</title>
 <style>
 * {box-sizing:border-box}
 body {margin:0;background:#081f22;color:#fff6df;font-family:system-ui,sans-serif}
-canvas {touch-action:none;user-select:none;-webkit-touch-callout:none;display:block;width:100vw;height:100dvh;outline:none}
+canvas {touch-action:none;user-select:none;-webkit-touch-callout:none;display:block;position:fixed;left:env(safe-area-inset-left);top:env(safe-area-inset-top);
+width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));outline:none}
 main {position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#1e5350,#092529 65%,#061a1e)}
 main[hidden] {display:none}
 svg {width:108px;margin:0 auto 22px;color:#ffcf53}
@@ -21,6 +23,12 @@ p {font-size:14px;line-height:1.7;color:#c0dcd4;margin:18px auto;max-width:85vw}
 #rotate {display:none}
 @media (orientation:portrait) {
 #rotate {display:grid;position:fixed;inset:0;z-index:10;place-content:center;text-align:center;background:#101630;color:#ffda94;font-size:21px;padding:24px}
+}
+@media (max-height:450px) and (orientation:landscape) {
+svg {width:60px;margin-bottom:8px}
+h1 {font-size:2rem}
+progress {margin-top:18px}
+p {margin:8px auto;font-size:12px}
 }
 body {overscroll-behavior:none;overflow:hidden}
 </style>
@@ -43,7 +51,7 @@ const canvas = document.querySelector('#game'), splash = document.querySelector(
 const meter = document.querySelector('#meter'), hint = document.querySelector('#hint');
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 const config = {
-  arguments: [],
+  arguments: matchMedia("(pointer: coarse)").matches ? ["-phone"] : [],
 #if PROGRESSIVE_ASSET_LOADING
   primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
   secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},

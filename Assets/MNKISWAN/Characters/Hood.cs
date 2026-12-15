@@ -119,6 +119,15 @@ namespace Kingdom
                 Shape(arms[1], Cube, 0x807b9e, .18f, -.51f, .56f, .13f, .11f, 1.1f);
                 Shape(arms[1], Cube, 0xc29058, .18f, -.51f, .19f, .53f, .11f, .1f);
             }
+            if (Title.Phone)
+            {
+                BatchOutfit(root,role,female,0);
+                for (int i=0;i<2;i++)
+                {
+                    BatchOutfit(arms[i],role,female,1+i);
+                    BatchOutfit(legs[i],role,female,3+i);
+                }
+            }
         }
         public void Pose(bool moving, bool attack)
         {

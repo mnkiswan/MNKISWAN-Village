@@ -16,7 +16,7 @@ Both players should refresh after an update. After defeat, choose **Retry area**
 
 ### Touch controls
 
-Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. Tap it again for free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
+Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Slide that thumb to turn the camera while you keep attacking. A highlighted button shows which action you are holding. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. When that enemy falls, MNKI can lock onto another enemy within 10 m. Tap **Unlock** to return to free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
 
 ### The sword and the bond
 

@@ -73,8 +73,7 @@ namespace Kingdom
                      Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(1))
             {
                 TouchMode = false;
-                stick = Vector2.zero;
-                stickId = lookId = -1;
+                ClearTouches();
             }
         }
         int stickId = -1, lookId = -1;
@@ -90,49 +89,84 @@ namespace Kingdom
                 int count = air ? 8 : 7;
                 return new Rect(Width/2 - count*54 + i*108 + 3, 611, 102, 94);
             }
-            // Three staggered rows leave the middle of the screen clear.
-            int row = i / 3, col = i % 3;
-            return new Rect(Width-128-col*112-row*14, 600-row*106, 104, 96);
+            return new Rect(Width-138-i%3*122, 590-i/3*110, 114, 102);
+        }
+
+        // A gesture belongs to the control where it began, even if a thumb drifts.
+        readonly System.Collections.Generic.Dictionary<int,int> fingers = new(5);
+        int pressed;
+        Vector2 cameraDrag;
+        void ClearTouches()
+        {
+            fingers.Clear();
+            stickId = lookId = -1;
+            stick = cameraDrag = Vector2.zero;
+            pressed = 0;
+        }
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) { ClearTouches(); queued = 0; }
         }
         void TouchInput(ref Vector3 move, bool air)
         {
             float lift = 0;
-            if (Input.touchCount == 0) { stickId = lookId = -1; stick = Vector2.zero; return; }
+            pressed = 0;
+            if (Input.touchCount == 0) { ClearTouches(); return; }
             for (int i=0; i<Input.touchCount; i++)
             {
                 var touch = Input.GetTouch(i);
-                var id = touch.fingerId;
+                int id = touch.fingerId;
                 var p = new Vector2(touch.position.x, Screen.height-touch.position.y)/Scale;
                 p.y -= (Screen.height/Scale-720)/2;
                 if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
                 {
+                    fingers.Remove(id);
                     if (id==stickId) { stickId=-1; stick=Vector2.zero; }
                     if (id==lookId) lookId=-1;
                     continue;
                 }
                 bool down = touch.phase == TouchPhase.Began;
-                if (down && (p-StickCenter).magnitude < 145) stickId=id;
-                if (id == stickId) { stick=Vector2.ClampMagnitude((p-StickCenter)/82,1); continue; }
-                if (id == lookId)
+                if (down)
                 {
-                    if (touch.phase == TouchPhase.Moved && (air || !HasLock))
+                    if (stickId < 0 && (p-StickCenter).sqrMagnitude < 155*155) stickId=id;
+                    else
                     {
-                        yaw += Mathf.Clamp(touch.deltaPosition.x/Scale,-70,70)*.22f;
-                        if (!air) pitch = Mathf.Clamp(pitch-touch.deltaPosition.y/Scale*.13f,-10,12);
+                        int key = -1;
+                        for (int k=0; k<8; k++)
+                            if (SkillRect(k,air,true).Contains(p)) { key=k; break; }
+                        if (key==7 && !air)
+                        {
+                            if (phase==1) ToggleLock();
+                            continue;
+                        }
+                        if (key>=0) fingers[id]=key;
+                        else if (lookId<0 && p.y>155 && p.x>270 && p.x<Width-160 &&
+                            !(King.ReplayVote.Value==2 || Swan.ReplayVote.Value==2)) lookId=id;
                     }
+                }
+                if (id == stickId)
+                {
+                    Vector2 delta = p-StickCenter;
+                    stick=delta.normalized*Mathf.InverseLerp(10,87,delta.magnitude);
                     continue;
                 }
-                bool hit = false;
-                for (int k=0; k<(air?8:7); k++)
+                bool skill = fingers.TryGetValue(id,out int slot);
+                if (skill)
                 {
-                    if (!SkillRect(k,air,true).Contains(p)) continue;
-                    hit = true;
-                    if (air && (k==5 || k==7)) lift = k==5 ? 1 : -1;
-                    else if (k==0 || down) queued |= Actions[k];
-                    break;
+                    pressed |= 1<<slot;
+                    if (air && (slot==5 || slot==7)) lift = slot==5 ? 1 : -1;
+                    else if (slot==0 || down) queued |= Actions[slot];
+                    if (down) send=0;
                 }
-                if (!hit && down && p.y>150 && p.x>295 && p.x<Width-370 && lookId<0) lookId=id;
+                // Slide the attack thumb to aim without interrupting a combo.
+                if ((id==lookId || skill && slot==0 && lookId<0) &&
+                    touch.phase==TouchPhase.Moved && (air || !HasLock))
+                    cameraDrag += Vector2.ClampMagnitude(touch.deltaPosition/Scale,120);
             }
+            var step=cameraDrag*(1-Mathf.Exp(-32*Time.unscaledDeltaTime));
+            cameraDrag-=step;
+            yaw += step.x*.21f;
+            if (!air) pitch=Mathf.Clamp(pitch-step.y*.085f,-10,12);
             move += Quaternion.Euler(0,yaw,0)*new Vector3(stick.x,lift,-stick.y);
         }
         static void Disc(Vector2 center, float size, int color, float opacity)
@@ -158,30 +192,40 @@ namespace Kingdom
             string call = next<0 ? "Full squad" : air ? (distance>12 ? "Bond within 12 m" : "Bond +30") : Pairs[next]+"   25";
             string state = shield>0 ? $"Shield   {shield:F1}s" : bond>0 ? $"Bond   {bond:F1}s" : "Escort   "+leader;
             Box(20,114,226,54);
-            Text(34,114,202,$"Mana  {(int)King.Mana.Value}   /   {alive} allies",18,0x9bdcff);
+            Text(34,114,202,$"Mana  {(int)King.Mana.Value}   /   {alive} allies",touch?20:18,0x9bdcff);
             Box(35,147,194,8,0x3f4868); Box(35,147,King.Mana.Value*1.94f,8,0x62caff);
             Box(Width-246,107,226,61);
-            Text(Width-235,109,204,state,17,Mint,false,true);
-            Text(Width-235,134,204,call,17,Gold,false,true);
+            Text(Width-235,109,204,state,touch?19:17,Mint,false,true);
+            Text(Width-235,134,204,call,touch?19:17,Gold,false,true);
             if (chapter != King.Sector.Value || reply != (phase==2))
             {
                 chapter=King.Sector.Value; reply=phase==2; lineAt=now;
             }
+            bool bottom = touch && Width>=1250;
+            float dialogueX = bottom && Width<1440 ? mid-60 : mid;
+            float lineY = bottom ? 636 : 166;
             if (now-lineAt < 4.6f)
             {
-                float w=Mathf.Min(650,Width-40);
-                Box(mid-w/2,174,w,42,Teal,.91f);
-                Text(mid-w/2,180,w,reply?Replies[chapter]:Words[chapter],19,Ivory,false,true);
+                float w=Mathf.Min(650,Width-(bottom ? 664 : 40));
+                Box(dialogueX-w/2,lineY,w,48,Teal,.91f);
+                Text(dialogueX-w/2,lineY+7,w,reply?Replies[chapter]:Words[chapter],touch?20:19,Ivory,false,true);
             }
             else if (Swan.Health.Value < 32 || King.Health.Value < 32)
             {
-                Box(mid-285,174,570,42,Teal,.93f);
-                Text(mid-285,180,570,Swan.Health.Value < 32 ?
+                Box(dialogueX-285,lineY,570,46,Teal,.93f);
+                Text(dialogueX-285,lineY+6,570,Swan.Health.Value < 32 ?
                     "MNKI    Fly high, love. I will keep them busy." :
                     "SWAN    Stay close to me. Let me heal you.",19,Ivory,false,true);
             }
             if (touch)
             {
+                if (!air && phase==1)
+                {
+                    var r=SkillRect(7,false,true);
+                    Box(r.x,r.y,r.width,r.height,HasLock?0x12575e:Teal,.96f);
+                    Sigil.Draw(7,r.center.x,r.y+30,39,Gold);
+                    Text(r.x,r.y+52,r.width,HasLock?"Unlock":"Lock",23,Gold,false,true);
+                }
                 Disc(StickCenter,205,Teal,.6f);
                 Disc(StickCenter,169,0x424866,.76f);
                 Disc(StickCenter+stick*75,80,Mint,.9f);
@@ -201,13 +245,14 @@ namespace Kingdom
                 bool riposte = !air && i==0 && King.RiposteUntil.Value>now;
                 int tint = riposte ? Gold : low || blocked || cd>0 ? 0xb9bcd1 : i==0 || i==6 ? Gold : Mint;
                 float x=rect.x,y=rect.y,w=rect.width;
-                Box(x,y,w,rect.height,Teal,.97f);
-                Box(x,y,w,3,tint);
+                bool held=touch && (pressed & (1<<i))!=0;
+                Box(x,y,w,rect.height,held ? 0x176661 : Teal,.94f);
+                Box(x,y,w,held ? 7 : 3,tint);
                 if (cd>0) Text(x,y+6,w,$"{cd:F1}s",21,tint,false,true);
                 else Sigil.Draw((air?AirIcons:GroundIcons)[i],x+w/2,y+25,32,tint);
-                Text(x,y+43,w,riposte?"Riposte":(air?AirSkills:GroundSkills)[i],touch?21:18,Ivory,false,true);
+                Text(x,y+43,w,riposte?"Riposte":(air?AirSkills:GroundSkills)[i],touch?23:18,Ivory,false,true);
                 string hint = touch ? (i==0 || air && (i==5 || i==7) ? "HOLD" : "TAP") : (air?AirKeys:GroundKeys)[i];
-                Text(x,y+69,w,low && !riposte ? "Rest" : blocked ? (air?"Closer":next<0?"Full":"Mana") : hint,15,tint,true,true);
+                Text(x,y+(touch?76:69),w,low && !riposte ? "Rest" : blocked ? (air?"Closer":next<0?"Full":"Mana") : hint,touch?16:15,tint,true,true);
             }
         }
     }

@@ -38,13 +38,13 @@ namespace Kingdom
         }
         public static void Text(float x, float y, float w, string text, int size = 18, int c = Ivory, bool display = false, bool center = false)
             => GUI.Label(new Rect(x, y, w, size * 1.6f), text, Style(size, c, display, center));
-        public static bool Button(float x, float y, float w, string label, bool main = false)
+        public static bool Button(float x, float y, float w, string label, bool main = false, float height = 48)
         {
-            var rect = new Rect(x, y, w, 48);
+            var rect = new Rect(x, y, w, height);
             var hover = rect.Contains(Event.current.mousePosition);
-            Box(x-1, y-1, w+2, 50, main ? Gold : 0x666585);
-            Box(x, y, w, 48, hover ? Mint : main ? Gold : 0x171a39, 1);
-            Text(x, y + 8, w, label, 19, hover || main ? Teal : Ivory, true, true);
+            Box(x-1, y-1, w+2, height+2, main ? Gold : 0x666585);
+            Box(x, y, w, height, hover ? Mint : main ? Gold : 0x171a39, 1);
+            Text(x, y + height/2 - (height>55?18:16), w, label, height>55?22:19, hover || main ? Teal : Ivory, true, true);
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
     }
@@ -75,6 +75,8 @@ namespace Kingdom
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear() { launched = false; Invite = ""; }
         public static string Invite;
+        static bool? phoneDevice;
+        public static bool Phone => phoneDevice ??= Application.isMobilePlatform || Flag("-phone");
         public static bool Flag(string key) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), key) >= 0;
         public void Bind(SessionUIMediator mediator, Button access) { sessions = mediator; online = access; }
         void Start()
@@ -169,7 +171,7 @@ namespace Kingdom
                 Box((i * 217 + Mathf.Sin(i + t * .07f) * 18 + Width) % Width, 720 - (i * 73 + t) % 720,
                     3, 3, Gold, .52f + .36f * Mathf.Sin(t * .16f));
             }
-            if (page != 0) Box(x-18, 294, 388, 355, Teal, .9f);
+            if (page != 0) Box(x-18, 294, 388, Phone ? 406 : 355, Teal, .9f);
             Box(x, 80, 102, 2, Gold); Box(x+250, 80, 102, 2, Gold);
             Sigil.Draw(6, x+176, 79, 62, Gold);
             Text(x-10, 108, 372, "MNKISWAN", 51, Ivory, true, true);
@@ -179,16 +181,18 @@ namespace Kingdom
             if (busy > Time.time)
             {
                 Text(x, 362, 350, "Connecting your party...", 22, Gold);
-                if (Button(x, 466, 352, "Cancel")) { FindAnyObjectByType<ConnectionManager>().RequestShutdown(); busy = 0; }
+                if (Button(x, 466, 352, "Cancel", false, Phone ? 76 : 48)) { FindAnyObjectByType<ConnectionManager>().RequestShutdown(); busy = 0; }
             }
             else if (page == 0)
             {
-                if (Button(x, 342, 352, online.interactable ? "Host as MNKI" : "Signing in...", true)) OpenParty(true);
-                if (Button(x, 401, 352, "Join as SWAN")) OpenParty(false);
-                Text(x, 451, 365, notice == "" ? "Open parties   /   First available partner" : notice, 17, Mint);
-                if (Button(x, 488, 352, "Private party" + (Web ? "" : "  /  LAN"))) page = Web ? 4 : 1;
-                if (Button(x, 547, 170, "Settings")) page = 2;
-                if (Button(x + 182, 547, 170, "How to play")) page = 6;
+                bool phone = Phone;
+                float h = phone ? 80 : 48;
+                if (Button(x, phone?312:342, 352, online.interactable ? "Host as MNKI" : "Signing in...", true, h)) OpenParty(true);
+                if (Button(x, 401, 352, "Join as SWAN",false,h)) OpenParty(false);
+                Text(x, phone?483:451, 365, notice == "" ? "Open parties   /   First available partner" : notice, 17, Mint);
+                if (Button(x, phone?520:488, 352, "Private party" + (Web ? "" : "  /  LAN"),false,h)) page = Web ? 4 : 1;
+                if (Button(x, phone?610:547, 170, "Settings",false,h)) page = 2;
+                if (Button(x + 182, phone?610:547, 170, "How to play",false,h)) page = 6;
                 if (!Web && Button(x, 603, 168, "Exit")) Application.Quit();
                 if (!Web && Button(x + 175, 603, 177, "Cinematics")) page = 5;
             }
@@ -202,10 +206,10 @@ namespace Kingdom
                     "Use Bond within 12 m to restore 30 mana",
                     "and boost your squad for six seconds.",
                     "Clear each area. Stand in the rings together.",
-                    "Move with WASD or the stick. Drag to orbit."
+                    Phone ? "Hold Attack and drag to aim. Tap Lock to track." : "Move with WASD or the stick. Drag to orbit."
                 };
                 for (int i = 0; i < lines.Length; i++) Text(x, 306 + i*31, 358, lines[i], 17, i == 1 || i == 3 ? Gold : Ivory);
-                if (Button(x, 573, 352, "Back")) page = 0;
+                if (Button(x, 573, 352, "Back", false, Phone ? 72 : 48)) page = 0;
             }
             else if (page == 5)
             {
@@ -216,8 +220,8 @@ namespace Kingdom
             {
                 Text(x, 332, 350, "Master volume");
                 AudioListener.volume = GUI.HorizontalSlider(new Rect(x, 375, 350, 30), AudioListener.volume, 0, 1);
-                if (Button(x, 410, 350, Screen.fullScreen ? "Windowed mode" : "Fullscreen")) Screen.fullScreen = !Screen.fullScreen;
-                if (Button(x, 532, 350, "Back")) { PlayerPrefs.SetFloat("KingdomVolume", AudioListener.volume); page = 0; }
+                if (Button(x, 410, 350, Screen.fullScreen ? "Windowed mode" : "Fullscreen", false, Phone ? 76 : 48)) Screen.fullScreen = !Screen.fullScreen;
+                if (Button(x, 532, 350, "Back", false, Phone ? 76 : 48)) { PlayerPrefs.SetFloat("KingdomVolume", AudioListener.volume); page = 0; }
             }
             else
             {
@@ -229,24 +233,24 @@ namespace Kingdom
                 }
                 else
                 {
-                    if (Button(x, 350, 352, "Host Game", true))
+                    if (Button(x, 350, 352, "Host Game", true, Phone ? 68 : 48))
                     {
                         if (page == 3) Direct(true);
                         else if (!online.interactable) notice = "Waiting for sign-in.";
                         else { Invite = ""; busy = Time.time + 60; sessions.CreateSessionRequest("MNKISWAN", true); }
                     }
-                    Text(x, 408, 350, page == 3 ? "Host IPv4 address" : "Session code");
-                    var rect = new Rect(x, 441, 352, 39);
+                    Text(x, Phone ? 421 : 408, 350, page == 3 ? "Host IPv4 address" : "Session code");
+                    var rect = new Rect(x, Phone ? 456 : 441, 352, Phone ? 53 : 39);
                     var style = new GUIStyle(GUI.skin.textField) { fontSize = 21, alignment = TextAnchor.MiddleLeft };
                     if (page == 3) address = GUI.TextField(rect, address, 15, style); else code = GUI.TextField(rect, code, 12, style);
-                    if (Button(x, 490, 352, "Join Game"))
+                    if (Button(x, Phone ? 519 : 490, 352, "Join Game", false, Phone ? 68 : 48))
                     {
                         if (page == 3) { if (System.Net.IPAddress.TryParse(address.Trim(), out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) Direct(false); else notice = "Enter the host IPv4 address."; }
                         else if (code.Trim().Length > 0) { Invite = ""; busy = Time.time + 60; sessions.JoinSessionWithCodeRequest(code.Trim().ToUpperInvariant()); }
                     }
                 }
-                Text(x, 535, 364, notice, 14, Gold);
-                if (Button(x, 560, 352, "Back")) { page = Web || page == 1 ? 0 : 1; notice = ""; }
+                Text(x, Phone ? 589 : 535, 364, notice, Phone ? 17 : 14, Gold);
+                if (Button(x, Phone ? 618 : 560, 352, "Back", false, Phone ? 68 : 48)) { page = Web || page == 1 ? 0 : 1; notice = ""; }
             }
         }
     }

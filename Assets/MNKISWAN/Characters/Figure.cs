@@ -33,6 +33,7 @@ namespace Kingdom
                 Shape(Root, Capsule, 0x292136, s * .19f, .46f, 0, .29f, .65f, .31f);
                 Shape(Root, Sphere, top, s * .19f, .15f, .09f, .36f, .29f, .52f);
             }
+            if (Title.Phone) BatchOutfit(Root,-1,false,0);
         }
         public void Holster() => rig?.Holster();
         public void Pose(float run, bool victory = false) => rig?.Pose(run, action, victory);
