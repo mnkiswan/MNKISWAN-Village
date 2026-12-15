@@ -40,6 +40,7 @@ namespace Kingdom
         {
             foreach (var c in FindObjectsByType<Camera>()) c.enabled = false;
             foreach (var a in FindObjectsByType<AudioListener>()) a.enabled = false;
+            TouchMode = Application.isMobilePlatform;
             cinema = gameObject.AddComponent<Cinema>();
             // Match the simulation cadence to the network tick.
             Time.fixedDeltaTime = 1f / 30f;
@@ -77,6 +78,7 @@ namespace Kingdom
         }
         void Update()
         {
+            SelectControls();
             clock += Time.deltaTime;
             if (cinema.Busy) return;
             if (Input.GetKeyDown(KeyCode.Escape)) menu = !menu;

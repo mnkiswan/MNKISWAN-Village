@@ -64,7 +64,19 @@ namespace Kingdom
             "SWAN    Always. Being brave is easier with you.",
             "MNKI    I love you too. Let us light every window."
         };
-        bool TouchMode => Input.touchSupported || Application.isMobilePlatform || Input.touchCount > 0;
+        bool TouchMode { get; set; }
+        void SelectControls()
+        {
+            // WebGL can report touch support on a mouse-only desktop.
+            if (Input.touchCount > 0) TouchMode = true;
+            else if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.F) ||
+                     Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(1))
+            {
+                TouchMode = false;
+                stick = Vector2.zero;
+                stickId = lookId = -1;
+            }
+        }
         int stickId = -1, lookId = -1;
         Vector2 stick;
         float lineAt;
