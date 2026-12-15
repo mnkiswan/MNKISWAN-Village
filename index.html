@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MNKISWAN • The Monkey Kingdom</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2064%22%20fill%3D%22none%22%20stroke%3D%22%23ffbb30%22%20stroke-width%3D%226%22%20aria-hidden%3D%22true%22%3E%0A%3Cpath%20d%3D%22M60%202Q27%2034%2060%2059Q93%2034%2060%202ZM60%2059Q30%2063%2022%2016Q35%2020%2043%2029M60%2059Q90%2063%2098%2016Q85%2020%2077%2029M40%2057Q17%2058%203%2033L22%2039M80%2057Q103%2058%20117%2033L98%2039%22/%3E%0A%3C/svg%3E">
+<title>MNKISWAN â€¢ The Monkey Kingdom</title>
 <style>
 * {box-sizing:border-box}
 body {margin:0;background:#081f22;color:#fff6df;font-family:system-ui,sans-serif}
@@ -28,8 +29,8 @@ p {font-size:14px;line-height:1.7;color:#c0dcd4;margin:18px auto;max-width:85vw}
 <small>THE MONKEY KINGDOM</small>
 <h1>MNKISWAN</h1>
 <progress id="meter" max="1" value="0" aria-label="Game loading"></progress>
-<p id="hint" role="status">Loading the village…</p>
-<p>Two players &nbsp; • &nbsp; Two computers &nbsp; • &nbsp; Keyboard and mouse<br>Host as MNKI, then choose Join as SWAN on the other computer.</p>
+<p id="hint" role="status">Loading the villageâ€¦</p>
+<p>Two players &nbsp; â€¢ &nbsp; Two computers &nbsp; â€¢ &nbsp; Keyboard and mouse<br>Host as MNKI, then choose Join as SWAN on the other computer.</p>
 </main>
 <script>
 const canvas = document.querySelector('#game'), splash = document.querySelector('#splash');
@@ -55,7 +56,7 @@ loader.src = "Build/35df672b717274fccdf75963eebee1f4.loader.js";
 loader.onerror = fail;
 loader.onload = () => createUnityInstance(canvas, config, fraction => {
   meter.value = fraction;
-  hint.textContent = fraction < .9 ? 'Loading the village   ' + Math.round(100 * fraction) + '%' : 'Preparing the kingdom…';
+  hint.textContent = fraction < .9 ? 'Loading the village   ' + Math.round(100 * fraction) + '%' : 'Preparing the kingdomâ€¦';
 }).then(() => {
   splash.hidden = true;
   canvas.focus();
