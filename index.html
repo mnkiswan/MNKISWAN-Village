@@ -67,9 +67,9 @@ if (matchMedia('(pointer: coarse)').matches) {
 }
 const config = {
   arguments: matchMedia("(pointer: coarse)").matches ? ["-phone"] : [],
-  dataUrl: "Build/00ee81ccd3c1fc3f353c9d1b82061cdc.data.unityweb",
+  dataUrl: "Build/54be8fb63a81ae23eefd2a7c8cf63715.data.unityweb",
   frameworkUrl: "Build/cda060e092ec6c54f5d62022c67a1983.framework.js.unityweb",
-  codeUrl: "Build/46cd22e2ed5ec9c578c0ccb5758f1501.wasm.unityweb",
+  codeUrl: "Build/9fb2f68d7c67f7fb816a70d0b459ae79.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "Unity",
   productName: "MNKISWAN",
@@ -81,7 +81,7 @@ function fail(error) {
   hint.textContent = 'Could not load the village. Check your connection and reload in a WebGL 2 browser.';
 }
 const loader = document.createElement('script');
-loader.src = "Build/0da09f578fec9b67a556e9c3e247fc8f.loader.js";
+loader.src = "Build/29556719dc95e9000604bd6971cfeaeb.loader.js";
 loader.onerror = fail;
 loader.onload = () => createUnityInstance(canvas, config, fraction => {
   meter.value = fraction;
