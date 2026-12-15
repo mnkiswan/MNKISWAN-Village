@@ -23,7 +23,7 @@ namespace Unity.BossRoom.UnityServices.Sessions
             m_FilterOptions = new List<FilterOption>
             {
                 new(FilterField.AvailableSlots, "0", FilterOperation.Greater),
-                new(FilterField.Name, "MNKISWAN-Homecoming-3", FilterOperation.Equal)
+                new(FilterField.Name, "MNKISWAN-Homecoming-4", FilterOperation.Equal)
             };
 
             // Order by newest sessions first

@@ -95,7 +95,7 @@ namespace Kingdom
             if (phase >= 3)
             {
                 eye.transform.position = finale + new Vector3(0, 2.1f, -7.35f);
-                eye.transform.LookAt(finale + Vector3.up * 1.4f);
+                eye.transform.LookAt(finale + Vector3.up * (phase==3 ? 1.06f : 1.4f));
             }
             else
             {

@@ -7,7 +7,7 @@ namespace Kingdom
     public sealed partial class Court
     {
         static readonly string[] GroundSkills = {"Attack","Dodge","Parry","Leap","Escort","Heavy","Summon"};
-        static readonly string[] AirSkills = {"Mark","Heal","Shield","Burst","Escort","Rise","Bond","Lower"};
+        static readonly string[] AirSkills = {"Attack","Heal","Shield","Burst","Escort","Rise","Bond","Lower"};
         static readonly string[] GroundKeys = {"F","Q","R","Space","E","G","C"};
         static readonly string[] AirKeys = {"F","Q","R","E","G","Space","C","Ctrl"};
         static readonly int[] Actions = {1,2,16,8,4,32,64,0};
@@ -52,6 +52,9 @@ namespace Kingdom
         static Vector2 StickCenter => new(150,545);
         static Rect SkillRect(int i, bool air, bool touch)
         {
+            if (i==10)
+                return touch ? new Rect(Width-382,254,114,102) :
+                    new Rect(Width-118,Width<1100?396:502,102,94);
             if (i>=8)
             {
                 if (touch) return new Rect(Width-(i==8?382:260),i==8?370:254,114,102);
@@ -106,14 +109,14 @@ namespace Kingdom
                     else
                     {
                         int key = -1;
-                        for (int k=0; k<10; k++)
+                        for (int k=0; k<(air?11:10); k++)
                             if (SkillRect(k,air,true).Contains(p)) { key=k; break; }
                         if (key==7 && !air)
                         {
                             if (phase==1) ToggleLock();
                             continue;
                         }
-                        if (key>=8) { queued|=key==8?128:256; continue; }
+                        if (key>=8) { queued|=key==10?32:key==8?128:256; continue; }
                         if (key>=0) fingers[id]=key;
                         else if (lookId<0 && p.y>155 && p.x>270 && p.x<Width-160 &&
                             !(King.ReplayVote.Value==2 || Swan.ReplayVote.Value==2)) lookId=id;
@@ -190,18 +193,18 @@ namespace Kingdom
                     "MNKI    Fly high, love. I will keep them busy." :
                     "SWAN    Stay close to me. Let me heal you.",19,Ivory,false,true);
             }
-            for (int k=8;k<=9;k++)
+            for (int k=8;k<=(air?10:9);k++)
             {
                 var tile=SkillRect(k,air,touch);
                 bool pair=k==8;
-                float wait=(pair?King.DuetReady.Value:local.MobilityReady.Value)-now;
+                float wait=(k==10?Swan.GaleReady.Value:pair?King.DuetReady.Value:local.MobilityReady.Value)-now;
                 bool offered=pair && (King.DuetUntil.Value>now || Swan.DuetUntil.Value>now);
                 Panel(tile.x,tile.y,tile.width,tile.height,offered?2:pair?1:3);
                 float cx=tile.center.x;
                 if (wait>0) Text(tile.x,tile.y+12,tile.width,$"{wait:F1}s",20,Ivory,false,true);
-                else Icon(pair?13:air?1:12,cx,tile.y+29,44);
-                Text(tile.x,tile.y+45,tile.width,pair?"Duet":air?"Dodge":"Jump",20,Ivory,false,true);
-                Text(tile.x,tile.y+67,tile.width,touch?(pair?"BOTH":"TAP"):(pair?"V":"X"),14,Gold,true,true);
+                else Icon(k==10?14:pair?13:air?1:12,cx,tile.y+29,44);
+                Text(tile.x,tile.y+45,tile.width,k==10?"Gale":pair?"Duet":air?"Dodge":"Jump",20,Ivory,false,true);
+                Text(tile.x,tile.y+67,tile.width,touch?(pair?"BOTH":"TAP"):(k==10?"T":pair?"V":"X"),14,Gold,true,true);
             }
             if (touch)
             {

@@ -26,6 +26,7 @@ namespace Kingdom
         public readonly NetworkVariable<int> ReplayVote = new();
         public readonly NetworkVariable<int> Tier = new();
         public readonly NetworkVariable<float> DuetUntil = new(), DuetReady = new(), MobilityReady = new();
+        public readonly NetworkVariable<float> GaleReady = new();
         internal float JumpUntil;
         internal int LockedEnemy = -1;
         internal int Combo;

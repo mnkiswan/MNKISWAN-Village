@@ -107,7 +107,7 @@ namespace Kingdom
                 h.SpecialReady.Value = h.GuardUntil.Value = h.WardUntil.Value = h.WardReady.Value = 0;
                 h.RiposteUntil.Value = h.CallReady.Value = h.BondUntil.Value = h.Cooldown.Value = 0;
                 h.RecoverAt = h.HeavyAt = h.ParryReady = h.LeapUntil = h.AttackAt = h.DodgeUntil = h.SkillAt = 0;
-                h.DuetUntil.Value = h.DuetReady.Value = h.MobilityReady.Value = h.JumpUntil = 0;
+                h.GaleReady.Value = h.DuetUntil.Value = h.DuetReady.Value = h.MobilityReady.Value = h.JumpUntil = 0;
                 h.Combo = h.Buttons = h.Pending = 0;
                 h.LockedEnemy = -1;
             }
@@ -337,6 +337,30 @@ namespace Kingdom
                 King.Command.Value = 1 - King.Command.Value;
                 h.Animate(3);
             }
+            // SWAN uses the heavy-attack input for a close-range wing blast.
+            if (air && (h.Pending&32)!=0 && elapsed>=h.GaleReady.Value &&
+                elapsed>=h.DodgeUntil && King.Phase.Value==1 && Nearest(p,8)>=0)
+            {
+                for (int i=First;i<King.Units.Count;i++)
+                {
+                    var foe=King.Units[i];
+                    if (foe.HP<=0 || Range(p,foe.Point)>8) continue;
+                    foe.Mark=6;
+                    if (foe.Type!=6)
+                    {
+                        foe.Impact=0;
+                        foe.Next=Mathf.Max(foe.Next,elapsed+1.2f);
+                        foe.Point=Ground(foe.Point+Toward(p,foe.Point)*2);
+                    }
+                    King.Units[i]=foe;
+                    Hit(i,32);
+                }
+                h.GaleReady.Value=elapsed+5;
+                h.AttackAt=elapsed+.54f;
+                h.Focus.Value=Flat(p);
+                h.Animate(6);
+                h.Pending=0;
+            }
             if ((h.Pending & 8) != 0 && elapsed >= h.SpecialReady.Value && King.Phase.Value == 1)
             {
                 int enemy = air ? Nearest(p, 18) : SwordTarget(p, 10);
@@ -353,7 +377,7 @@ namespace Kingdom
                             u.Mark = 6;
                             if (u.Type != 6) u.Next = Mathf.Max(u.Next, elapsed + 1.5f);
                             King.Units[j] = u;
-                            Hit(j, 18);
+                            Hit(j, 28);
                         }
                         h.Animate(5);
                     }
@@ -389,7 +413,7 @@ namespace Kingdom
                 p+=Vector3.up*(1.65f*Mathf.Sin(Mathf.PI*(h.JumpUntil-elapsed)/.54f));
             h.Position.Value = p;
             if (h.Buttons == 0 || elapsed < h.AttackAt) return; if (elapsed - h.AttackAt > 1) h.Combo = 0;
-            int target = air ? Nearest(p, 14, true) : SwordTarget(p, 4.2f);
+            int target = air ? Nearest(p, 16, true) : SwordTarget(p, 4.2f);
             if (target < 0) return;
             if (!air && h.RiposteUntil.Value > elapsed)
             {
@@ -401,14 +425,14 @@ namespace Kingdom
                 return;
             }
             if (!air && !Spend(h, 9)) return;
-            h.Focus.Value = King.Units[target].Point; h.AttackAt = elapsed + (air ? 1.2f : .48f);
+            h.Focus.Value = King.Units[target].Point; h.AttackAt = elapsed + (air ? .44f : .48f);
             if (air)
             {
                 var unit = King.Units[target];
                 bool exposed = unit.Mark > 0;
                 unit.Mark = 6;
                 King.Units[target] = unit;
-                if (exposed) Hit(target, 8);
+                Hit(target,exposed ? 17 : 13);
                 if (++h.Combo%3==0)
                 {
                     for (int j=First;j<King.Units.Count;j++)
@@ -416,7 +440,7 @@ namespace Kingdom
                         var other=King.Units[j];
                         if (other.HP<=0 || Range(other.Point,unit.Point)>4) continue;
                         other.Mark=6; King.Units[j]=other;
-                        Hit(j,12);
+                        Hit(j,16);
                     }
                     h.Animate(4);
                     return;

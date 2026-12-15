@@ -54,6 +54,25 @@ namespace Kingdom
                 }
             }
         }
+        public static void Gale(Vector3 origin)
+        {
+            var fx=Node("Wing gale",null,Defense.Flat(origin));
+            var spell=fx.gameObject.AddComponent<Spell>();
+            spell.big=true;
+            spell.ring=Node("Feathers",fx,Vector3.up*.28f);
+            spell.glow=fx.gameObject.AddComponent<Light>();
+            spell.glow.color=Tint(0x62eaff);
+            spell.glow.range=9;
+            Ring(spell.ring,8,0x54dfff,.16f);
+            Ring(spell.ring,7.4f,Ink.Ivory,.08f);
+            for (int i=0;i<16;i++)
+            {
+                var wing=Node("Plume",spell.ring,Vector3.zero);
+                wing.localRotation=Quaternion.Euler(0,i*22.5f,0);
+                Shape(wing,Sphere,i%2==0?Ink.Ivory:Ink.Mint,0,.4f+i%3*.35f,7,.26f,1.85f,.33f,54);
+            }
+        }
+
         static void Beam(Transform parent, Vector3 a, Vector3 b, float width)
         {
             var delta = b - a;

@@ -64,9 +64,9 @@ namespace Kingdom
                 bind[i] = bones[i].localRotation;
             }
             hips = J("Hips").localPosition;
+            CacheSole(skin.sharedMesh);
             if (!air)
             {
-                CacheSole(skin.sharedMesh);
                 grip = LanternBlade(J("RightHand"));
             }
             Debug.Log($"HERO loaded {role} {bones.Length} bones, {clips.clips.Length} clips");
@@ -130,6 +130,82 @@ namespace Kingdom
                 bones[i].localRotation = Quaternion.Slerp(bind[i], bones[i].localRotation, weight);
             J("Hips").localPosition = Vector3.Lerp(hips, J("Hips").localPosition, weight);
         }
+        // Solve a planted ankle or a reaching hand in world space, bending the
+        // knee or elbow toward the pole. Preserve the foot's original pitch.
+        static void Reach(Transform root, Transform joint, Transform tip, Vector3 target, Vector3 pole, bool foot)
+        {
+            var rotation=tip.rotation;
+            float a=Vector3.Distance(root.position,joint.position);
+            float b=Vector3.Distance(joint.position,tip.position);
+            var delta=target-root.position;
+            var axis=delta.normalized;
+            float d=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
+            float along=(a*a-b*b+d*d)/(2*d);
+            var bend=Vector3.ProjectOnPlane(pole,axis).normalized;
+            var middle=root.position+axis*along+bend*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
+            root.rotation=Quaternion.FromToRotation(joint.position-root.position,middle-root.position)*root.rotation;
+            joint.rotation=Quaternion.FromToRotation(tip.position-joint.position,root.position+axis*d-joint.position)*joint.rotation;
+            if (foot) tip.rotation=rotation;
+        }
+
+        // Lead-in, sideways approach, glance, then repeat the paired steps.
+        // Both rigs start this clock in the same LateUpdate.
+        void VictoryDance()
+        {
+            Holster();
+            float t=celebrate;
+            float join=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,2.42f,t));
+            float pair=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.31f,2.73f,t));
+            float look=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.54f,1.86f,t))*
+                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.3f,2.72f,t)));
+            float phase=(t-.04f)*Mathf.PI*2/.61f;
+            float sway=Mathf.Cos(phase);
+            float bounce=Mathf.Sin(phase)*Mathf.Sin(phase);
+            float partner=air?1:-1;
+            float groove=air?pair:1;
+            float walk=air?Mathf.Sin(join*Mathf.PI):0;
+            var frame=model.parent;
+            // Offset from fixed staging positions, never from the last pose.
+            float travel=air ? -1.53f*(1-join) : .48f*(1-join);
+            float shift=.132f*sway*groove;
+            model.localPosition=new Vector3(travel+shift,-.065f-.095f*bounce*groove-.04f*walk,0);
+            model.localRotation=Quaternion.Euler(3+4*bounce,partner*look*19+walk*32,groove*sway*5);
+            J("Chest").localRotation*=Quaternion.Euler(0,7*groove*Mathf.Sin(phase),-groove*sway*9);
+            J("Head").localRotation*=Quaternion.Euler(4*bounce,partner*look*17,5*groove*Mathf.Cos(phase-.65f));
+            float clap=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(2.34f,2.68f,t));
+            for(int i=0;i<2;i++)
+            {
+                string side=i==0?"Left":"Right";
+                var thigh=J(side+"UpperLeg");
+                var ankle=J(side+"Foot");
+                float sign=Mathf.Sign(model.InverseTransformPoint(thigh.position).x);
+                float lift=Mathf.Max(0,-sign*sway);
+                float tap=lift*lift*(.15f*groove+.23f*walk);
+                var toe=frame.TransformPoint(new Vector3(travel+sign*(.24f+.14f*groove+.07f*lift),
+                    .145f+tap,.045f+tap*.52f));
+                Reach(thigh,J(side+"LowerLeg"),ankle,toe,frame.forward+frame.right*sign*.24f,true);
+
+                var shoulder=J(side+"UpperArm");
+                sign=Mathf.Sign(model.InverseTransformPoint(shoulder.position).x);
+                bool inside=sign==partner;
+                float open=Mathf.Lerp(air?.3f:1,1,pair)*(1-clap*.82f);
+                float arm=inside ? .96f : .92f;
+                float handX=sign*arm*open+(inside?0:shift*.6f);
+                float handY=1.24f+.28f*open+.09f*Mathf.Cos(phase*2)+.37f*clap;
+                var hand=frame.TransformPoint(new Vector3(travel+handX,handY,.38f+.32f*clap));
+                Reach(shoulder,J(side+"LowerArm"),J(side+"Hand"),hand,-frame.up-frame.forward*.4f,false);
+                if (air)
+                {
+                    string wing=i==0?"LeftWing":"RightWing";
+                    J(wing).localRotation*=Quaternion.Euler(0,-sign*23,sign*(22+6*bounce));
+                    J(wing).localScale=new Vector3(1.16f,1,1);
+                    J(wing+"Tip").localRotation*=Quaternion.Euler(0,-sign*13,sign*9);
+                }
+            }
+            if (!air) J("Tail").localRotation*=Quaternion.Euler(8*sway,30*Mathf.Sin(phase),0);
+            GroundFeet();
+        }
+
         public void Pose(float motion, int action, bool victory)
         {
             float dt = Time.deltaTime;
@@ -150,79 +226,69 @@ namespace Kingdom
             J("Hips").localPosition = hips;
             model.localRotation = Quaternion.identity;
             model.localPosition = Vector3.zero;
+            if (victory) { VictoryDance(); return; }
             if (air)
             {
-                float flap = beat * 4.2f;
+                float gale=kind==6 ? power : 0;
+                float flap = beat * 4.2f + gale*3;
                 float dash=kind==8?power:0;
                 float spiral=kind==4 || kind==9 ? Mathf.SmoothStep(0,360,phase):0;
-                float cast=kind==5 || kind==7 || kind==9 ? power:0;
-                if (victory) Sample("Big_Heart_Gesture", celebrate, .77f * Mathf.Clamp01(celebrate * 3));
-                else
+                float wingCast=kind==5 || kind==7 || kind==9 ? power:0;
+                model.localRotation = Quaternion.Euler(18 * moving - 5 * power + 40*dash - gale*19, spiral, 3 * Mathf.Sin(beat * 2)+dash*38);
+                for (int i = 0; i < 2; i++)
                 {
-                    model.localRotation = Quaternion.Euler(18 * moving - 5 * power + 40*dash, spiral, 3 * Mathf.Sin(beat * 2)+dash*38);
-                    for (int i = 0; i < 2; i++)
-                    {
-                        int s = i == 0 ? -1 : 1;
-                        string side = i == 0 ? "Left" : "Right";
-                        float reach = kind==8 ? -dash*.3f : (kind==1 && i==(action/10)%2) ? power*.18f : power;
-                        Direct(side + "UpperArm", side + "LowerArm", new Vector3(s * (.64f + moving * .45f), -.72f + reach+cast*.64f, -moving * .48f + reach * .72f-dash), 1);
-                        Direct(side + "LowerArm", side + "Hand", new Vector3(s * .55f, -.52f + reach * 1.4f + cast, .3f + reach - dash), 1);
-                        Direct(side + "UpperLeg", side + "LowerLeg", new Vector3(s * .12f, -1, .13f + s * (.15f + wave * .1f)), 1);
-                        Direct(side + "LowerLeg", side + "Foot", new Vector3(s * .12f, -1, -.53f - s * .23f - moving * .35f), 1);
-                    }
-                    J("Neck").localRotation *= Quaternion.Euler(-13 * moving + wave * 2, 0, 0);
+                    int s = i == 0 ? -1 : 1;
+                    string side = i == 0 ? "Left" : "Right";
+                    float reach = kind==8 ? -dash*.3f : (kind==1 && i==(action/10)%2) ? power*.18f : power;
+                    Direct(side + "UpperArm", side + "LowerArm", new Vector3(s * (.64f + moving * .45f + gale), -.72f + reach+wingCast*.64f, -moving * .48f + reach * .72f-dash), 1);
+                    Direct(side + "LowerArm", side + "Hand", new Vector3(s * .55f, -.52f + reach * 1.4f + wingCast, .3f + reach - dash), 1);
+                    Direct(side + "UpperLeg", side + "LowerLeg", new Vector3(s * .12f, -1, .13f + s * (.15f + wave * .1f)), 1);
+                    Direct(side + "LowerLeg", side + "Foot", new Vector3(s * .12f, -1, -.53f - s * .23f - moving * .35f), 1);
                 }
-                model.localPosition = Vector3.up * (.13f * Mathf.Sin(flap - .75f) + power * .18f + cast*.31f);
+                J("Neck").localRotation *= Quaternion.Euler(-13 * moving + wave * 2, 0, 0);
+                model.localPosition = Vector3.up * (.13f * Mathf.Sin(flap - .75f) + power * .18f + wingCast*.31f);
                 for (int i = 0; i < 2; i++)
                 {
                     int s = i == 0 ? -1 : 1;
                     string bone = i == 0 ? "LeftWing" : "RightWing";
                     var t = J(bone);
-                    t.localRotation *= Quaternion.Euler(0, -s * 13, s * (27 + 13 * Mathf.Sin(flap) + power * 9 - dash*24));
+                    t.localRotation *= Quaternion.Euler(0, -s * 13, s * (27 + 13 * Mathf.Sin(flap) + power * 9 - dash*24 + gale*22));
                     t.localScale = new Vector3(1.48f, 1.06f, 1);
                     J(bone + "Tip").localRotation *= Quaternion.Euler(0, -s * 6, s * (11 * Mathf.Sin(flap - .9f) + 8));
                 }
                 return;
             }
             stride += dt * (.82f + moving * .3f);
-            if (victory)
+            Sample("Running", stride, moving);
+            J("Spine").localRotation *= Quaternion.Euler(wave * 1.3f * (1 - moving), 0, 0);
+            bool swing = kind == 1 || kind == 4 || kind==9;
+            float cast = kind==7 || kind==9 ? power:0;
+            float block = kind==3 ? power:0;
+            float reverse=kind==1 && action/10%2==0?-1:1;
+            float cut = swing ? power : 0;
+            float leap = kind == 6 || kind==8 ? power : 0;
+            float duck = kind == 2 ? power : 0;
+            float turn = kind == 4 || kind==9 ? Mathf.SmoothStep(0, 360, phase) : 0;
+            model.localRotation = Quaternion.Euler(duck*39, turn-duck*28, -duck*29);
+            if (duck>0 || leap>0)
             {
-                Sample("Arm_Circle_Shuffle", celebrate, Mathf.Clamp01(celebrate * 2));
-                grip.gameObject.SetActive(false);
+                Direct("RightUpperLeg","RightLowerLeg",new Vector3(.18f,-.23f,1),Mathf.Max(duck,leap));
+                Direct("RightLowerLeg","RightFoot",new Vector3(.07f,-.42f,-1),Mathf.Max(duck,leap));
+                Direct("LeftLowerLeg","LeftFoot",new Vector3(-.2f,-.45f,-1),Mathf.Max(duck,leap));
             }
-            else
-            {
-                Sample("Running", stride, moving);
-                J("Spine").localRotation *= Quaternion.Euler(wave * 1.3f * (1 - moving), 0, 0);
-                bool swing = kind == 1 || kind == 4 || kind==9;
-                float cast = kind==7 || kind==9 ? power:0;
-                float block = kind==3 ? power:0;
-                float reverse=kind==1 && action/10%2==0?-1:1;
-                float cut = swing ? power : 0;
-                float leap = kind == 6 || kind==8 ? power : 0;
-                float duck = kind == 2 ? power : 0;
-                float turn = kind == 4 || kind==9 ? Mathf.SmoothStep(0, 360, phase) : 0;
-                model.localRotation = Quaternion.Euler(duck*39, turn-duck*28, -duck*29);
-                if (duck>0 || leap>0)
-                {
-                    Direct("RightUpperLeg","RightLowerLeg",new Vector3(.18f,-.23f,1),Mathf.Max(duck,leap));
-                    Direct("RightLowerLeg","RightFoot",new Vector3(.07f,-.42f,-1),Mathf.Max(duck,leap));
-                    Direct("LeftLowerLeg","LeftFoot",new Vector3(-.2f,-.45f,-1),Mathf.Max(duck,leap));
-                }
-                J("Chest").localRotation *= Quaternion.Euler(wave * 1.8f + duck * 28 + leap * 14, -16 * (1 - moving) + reverse * cut * (125 * phase - 55), 0);
-                J("Head").localRotation *= Quaternion.Euler(0, 9 * (1 - moving), wave * 2);
-                float sweep = reverse*Mathf.SmoothStep(1, -1, phase);
-                Direct("RightUpperArm", "RightLowerArm", new Vector3(.51f + cut * sweep, -.86f + cut + leap * 1.55f+cast*1.4f+block*.65f, .4f + cut), .8f + cut);
-                Direct("RightLowerArm", "RightHand", new Vector3(.3f + cut * sweep, .05f + leap+cast+block, .84f), .91f);
-                Direct("LeftUpperArm", "LeftLowerArm", new Vector3(-.48f, -.9f+cast*1.5f+block, .13f + wave * .12f+block), Mathf.Max(1-moving,cast+block));
-                Direct("LeftLowerArm", "LeftHand", new Vector3(-.25f, -.82f+cast*1.5f+block, .53f), Mathf.Max(1-moving,cast+block));
-                var wrist = J("RightHand");
-                grip.position = wrist.position + (wrist.position - J("RightLowerArm").position) * .44f;
-                var axis = Vector3.Lerp(new Vector3(.86f, .31f, 1 - moving * 1.65f), new Vector3(sweep * 2, .2f, 1), cut);
-                axis=Vector3.Lerp(axis,new Vector3(-.2f,1,.16f),cast);
-                axis=Vector3.Lerp(axis,new Vector3(-1,.65f,.15f),block);
-                grip.rotation = Quaternion.LookRotation(model.TransformDirection(Vector3.Cross(Vector3.right, axis)), model.TransformDirection(axis));
-            }
+            J("Chest").localRotation *= Quaternion.Euler(wave * 1.8f + duck * 28 + leap * 14, -16 * (1 - moving) + reverse * cut * (125 * phase - 55), 0);
+            J("Head").localRotation *= Quaternion.Euler(0, 9 * (1 - moving), wave * 2);
+            float sweep = reverse*Mathf.SmoothStep(1, -1, phase);
+            Direct("RightUpperArm", "RightLowerArm", new Vector3(.51f + cut * sweep, -.86f + cut + leap * 1.55f+cast*1.4f+block*.65f, .4f + cut), .8f + cut);
+            Direct("RightLowerArm", "RightHand", new Vector3(.3f + cut * sweep, .05f + leap+cast+block, .84f), .91f);
+            Direct("LeftUpperArm", "LeftLowerArm", new Vector3(-.48f, -.9f+cast*1.5f+block, .13f + wave * .12f+block), Mathf.Max(1-moving,cast+block));
+            Direct("LeftLowerArm", "LeftHand", new Vector3(-.25f, -.82f+cast*1.5f+block, .53f), Mathf.Max(1-moving,cast+block));
+            var wrist = J("RightHand");
+            grip.position = wrist.position + (wrist.position - J("RightLowerArm").position) * .44f;
+            var axis = Vector3.Lerp(new Vector3(.86f, .31f, 1 - moving * 1.65f), new Vector3(sweep * 2, .2f, 1), cut);
+            axis=Vector3.Lerp(axis,new Vector3(-.2f,1,.16f),cast);
+            axis=Vector3.Lerp(axis,new Vector3(-1,.65f,.15f),block);
+            grip.rotation = Quaternion.LookRotation(model.TransformDirection(Vector3.Cross(Vector3.right, axis)), model.TransformDirection(axis));
             GroundFeet();
             J("Tail").localRotation *= Quaternion.Euler(8 * wave, -13 + 15 * Mathf.Sin(beat * 4), 0);
             J("TailTip").localRotation *= Quaternion.Euler(0, 17 * Mathf.Sin(beat * 4 - .8f), 10 * wave);

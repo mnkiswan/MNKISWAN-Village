@@ -116,6 +116,7 @@ namespace Kingdom
             if (Input.GetKeyDown(air ? KeyCode.E : KeyCode.Space)) queued |= 8; if (!air && Input.GetKeyDown(KeyCode.E)) queued |= 4;
             if (Input.GetKeyDown(KeyCode.R)) queued |= 16;
             if (Input.GetKeyDown(KeyCode.G)) queued |= air ? 4 : 32;
+            if (air && Input.GetKeyDown(KeyCode.T)) queued |= 32;
             if (Input.GetKeyDown(KeyCode.V)) queued |= 128;
             if (Input.GetKeyDown(KeyCode.X)) queued |= 256;
             if (Input.GetKeyDown(KeyCode.C)) queued |= 64;
@@ -157,8 +158,13 @@ namespace Kingdom
             if (!h) return;
             if (phase >= 3)
             {
-                Follow(f, finale + new Vector3(h.Flying ? 1.24f : -1.24f, h.Flying ? .65f : 0, 0), false);
                 f.Root.rotation = Quaternion.Euler(0, 180, 0);
+                if (phase==3)
+                {
+                    f.Root.position=finale+Vector3.right*(h.Flying?1.02f:-1.02f);
+                    f.Pose(0,true);
+                }
+                else Follow(f,finale+new Vector3(h.Flying?1.24f:-1.24f,h.Flying?.65f:0,0),false);
                 return;
             }
             bool strafe = !h.Flying && local == King && HasLock;
@@ -187,7 +193,8 @@ namespace Kingdom
                 if (!h.Flying) facingUntil = clock + .36f;
                 var dir = Defense.Flat(h.Focus.Value - h.Position.Value);
                 if (dir.sqrMagnitude > .01f) f.Root.rotation = Quaternion.LookRotation(dir);
-                if (kind != 6) Spell.Cast(h.Position.Value, h.Focus.Value, h.Flying, kind != 1);
+                if (kind==6 && h.Flying) Spell.Gale(h.Position.Value);
+                else if (kind != 6) Spell.Cast(h.Position.Value, h.Focus.Value, h.Flying, kind != 1);
             }
             ArmyView.Fx(h.Flying ? (kind == 1 ? 1 : 11) : kind == 1 ? 0 : 12, Defense.Flat(h.Position.Value) + Vector3.up * .25f, .86f, 1.3f);
             if (kind == 7)
@@ -195,6 +202,8 @@ namespace Kingdom
                 music.PlayOneShot(h.Flying ? bondSound : summonSound);
                 Spell.Cast(h.Position.Value, King.Position.Value, true, true);
             }
+            else if (h.Flying && (kind==1 || kind==4 || kind==6))
+                music.PlayOneShot(kind==1 ? KingdomArt.Art.strike : KingdomArt.Art.dash,kind==1?.34f:.72f);
             else music.PlayOneShot(h.Flying ? KingdomArt.Art.heal : kind == 1 ? KingdomArt.Art.strike : KingdomArt.Art.dash, .75f);
             if (h.Flying && kind == 2)
             {
@@ -344,7 +353,7 @@ namespace Kingdom
                 Text(mid - 302, 540, 295, "MNKI    /    " + (King.Ready.Value ? "READY" : "GROUND"), 20, Gold, true);
                 Text(mid + 91, 540, 295, "SWAN    /    " + (Swan && Swan.Ready.Value ? "READY" : "AIR"), 20, Mint, true);
                 Text(mid - 302, 578, 295, "Summon allies. Strike marked foes.", 17);
-                Text(mid + 91, 578, 295, "Mark foes. Share mana with MNKI.", 17);
+                Text(mid + 91, 578, 295, "Attack to mark. Gale pushes back.", 17);
                 if (!local.Ready.Value)
                 {
                     if (Button(mid - 172, 625, 344, air ? "Ready as SWAN" : "Ready as MNKI", true, TouchMode ? 76 : 48)) local.ReadyRpc();

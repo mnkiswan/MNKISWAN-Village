@@ -18,11 +18,11 @@ After victory both players can choose **Challenge** to start the next tier with 
 
 ### Touch controls
 
-Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Slide that thumb to turn the camera while you keep attacking. A highlighted button shows which action you are holding. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. When that enemy falls, MNKI can lock onto another enemy within 10 m. Tap **Unlock** to return to free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
+Use the left stick to move and drag on open ground to orbit. Hold **Attack** while moving. Slide that thumb to turn the camera while you keep attacking. A highlighted button shows which action you are holding. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. When that enemy falls, MNKI can lock onto another enemy within 10 m. Tap **Unlock** to return to free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
 
 ### Duet and movement
 
-Stay within 12 m of your partner and keep an enemy within 14 m of MNKI. Both players tap **Duet** or press **V** within five seconds. SWAN and MNKI mark enemies within 7 m of the target and deal 90 damage, restore 20 health to each other and share a 26-second cooldown. SWAN’s third consecutive Mark also triggers a smaller area burst.
+Stay within 12 m of your partner and keep an enemy within 14 m of MNKI. Both players tap **Duet** or press **V** within five seconds. SWAN and MNKI mark enemies within 7 m of the target and deal 90 damage, restore 20 health to each other and share a 26-second cooldown. SWAN’s third consecutive shot also triggers a smaller area burst.
 
 Tap **Jump** as MNKI to clear a ground hit near the top of your jump. Tap **Dodge** as SWAN to dash in your movement direction. Both moves use **X** on the keyboard.
 
@@ -59,12 +59,13 @@ SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort
 | V | Request or confirm Duet | Request or confirm Duet |
 | X | Jump for 12 stamina | Wing dodge |
 | Tab or middle click | Toggle enemy lock within 20 m | - |
-| Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Mark nearby enemies and damage exposed targets with a golden ray |
+| Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Fire every 0.44 s within 16 m. Mark and deal 13 damage, or 17 against a marked target. Every third shot adds 16 damage within 4 m |
 | Left Shift or Q | Dodge in the movement direction | Pulse to heal allies, mark threats |
 | C | Summon defenders | Share mana and empower the squad |
 | R | Parry for 0.32 seconds. Time it just before impact, then use F within 1.6 seconds for a riposte | Protect MNKI from damage for 4 seconds anywhere on the map. Recharges in 13 seconds |
 | G | Wind up a heavy sweep for 0.46 seconds | Switch the squad between escorting MNKI and SWAN |
-| E | Order the squad to escort MNKI or SWAN | Sunburst marks and damages enemies within 6 m of the target every 7 seconds |
+| T | — | Gale deals 32 damage within 8 m, marks enemies and pushes back regular foes, interrupting their attacks. Recharges in 5 seconds |
+| E | Order the squad to escort MNKI or SWAN | Sunburst marks and deals 28 damage to enemies within 6 m of the target every 7 seconds |
 | Space / Left Ctrl | Space leaps at an enemy within 10 m and strikes on landing every 4 seconds | Ascend / descend. Release to hover |
 | Esc | Resume, restart or leave | Resume, restart or leave |
 

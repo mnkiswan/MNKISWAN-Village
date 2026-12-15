@@ -126,7 +126,7 @@ namespace Kingdom
             searching = !host;
             Invite = notice = "";
             busy = Time.time + 45;
-            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-3", false);
+            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-4", false);
             else sessions.QuickJoinRequest();
         }
         static bool launched;
@@ -263,7 +263,7 @@ namespace Kingdom
                     "Stay together. Reclaim all seven districts.",
                     "MNKI  /  Spend 25 mana to call two allies.",
                     "Parry a red strike, then counter with Attack.",
-                    "SWAN  /  Mark foes so they can fall.",
+                    "SWAN  /  Attack marks. Gale repels.",
                     "Use Bond within 12 m to restore 30 mana",
                     "and boost your squad for six seconds.",
                     "Clear each area. Stand in the rings together.",
