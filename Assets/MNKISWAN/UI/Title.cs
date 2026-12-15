@@ -67,7 +67,7 @@ namespace Kingdom
             searching = !host;
             Invite = notice = "";
             busy = Time.time + 45;
-            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-1", false);
+            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-2", false);
             else sessions.QuickJoinRequest();
         }
         static bool launched;

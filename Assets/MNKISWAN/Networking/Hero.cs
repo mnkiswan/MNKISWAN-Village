@@ -22,6 +22,9 @@ namespace Kingdom
         public readonly NetworkVariable<float> CallReady = new();
         public readonly NetworkVariable<float> BondUntil = new();
         internal float RecoverAt, HeavyAt, ParryReady;
+        public readonly NetworkVariable<int> Round = new();
+        public readonly NetworkVariable<int> ReplayVote = new();
+        internal int LockedEnemy = -1;
         internal int Combo;
         internal float LeapUntil;
         public readonly NetworkVariable<int> Action = new();
@@ -56,6 +59,14 @@ namespace Kingdom
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void ReadyRpc() => Ready.Value = true;
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void ReplayRpc(int choice, int round)
+        {
+            if (!King || !Swan || round != King.Round.Value || King.Phase.Value == 0) return;
+            if (choice < 0 || choice > 2 || (choice == 1 && King.Phase.Value != 4)) return;
+            ReplayVote.Value = choice;
+        }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner, Delivery = RpcDelivery.Unreliable)]
         public void SteerRpc(Vector3 move, int buttons)

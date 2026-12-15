@@ -31,6 +31,12 @@ namespace Kingdom
             if (type >= 4) Fx(13, unit.Point, 1.35f);
         }
 
+        public void Release()
+        {
+            if (warning) Object.Destroy(warning.gameObject);
+            if (Root) Object.Destroy(Root.gameObject);
+        }
+
         public static void Fx(int index, Vector3 point, float life = 1.1f, float size = 1)
         {
             var t = Node("Spark", null, point);

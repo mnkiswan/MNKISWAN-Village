@@ -39,6 +39,29 @@ namespace Kingdom
             light.color = Grove.Tint(Ink.Mint); light.range = 8; light.intensity = 9;
         }
 
+        int locked = -1;
+        float pitch, facingUntil;
+        bool HasLock => locked >= Defense.Patrol && locked < King.Units.Count &&
+            King.Units[locked].HP > 0 && Defense.Range(King.Position.Value, King.Units[locked].Point) < 21;
+        void ToggleLock()
+        {
+            locked = HasLock ? -1 : Defense.Nearest(King.Position.Value, 20);
+        }
+        void GroundView()
+        {
+            if (!HasLock) locked = -1;
+            if (Input.GetKeyDown(KeyCode.Tab) || (!TouchMode && Input.GetMouseButtonDown(2))) ToggleLock();
+            King.LockedEnemy = locked;
+            if (HasLock)
+            {
+                var delta = Defense.Flat(King.Units[locked].Point - King.Position.Value);
+                if (delta.sqrMagnitude > .3f)
+                    yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(delta.x, delta.z)*Mathf.Rad2Deg, 1-Mathf.Exp(-10*Time.deltaTime));
+            }
+            else if (!TouchMode && Input.GetMouseButton(1))
+                pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -10, 12);
+        }
+
         void Frame()
         {
             if (sector != King.Sector.Value)
@@ -53,9 +76,10 @@ namespace Kingdom
             }
             beacon.gameObject.SetActive(phase == 2);
             bool air = local.Flying;
+            eye.fieldOfView = phase >= 3 || air ? 55 : 61;
             if (phase >= 3)
             {
-                eye.transform.position = finale + new Vector3(0, 2.1f, -6.15f);
+                eye.transform.position = finale + new Vector3(0, 2.1f, -7.35f);
                 eye.transform.LookAt(finale + Vector3.up * 1.4f);
             }
             else
@@ -69,8 +93,21 @@ namespace Kingdom
                 }
                 var dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
                 float pull = sector == Defense.Names.Length - 1 ? Mathf.InverseLerp(27, 18, Defense.Range(aim, Defense.Shrine)) : 0;
-                eye.transform.position = aim - dir * ((air ? 10.4f : 9.4f) + pull * 5) + Vector3.up * ((air ? 10 : 8.5f) + pull * 5);
-                eye.transform.LookAt(aim + dir * 2.4f + Vector3.up * (air ? -.8f : 1.65f) + Vector3.up * pull * 1.1f);
+                if (air)
+                {
+                    eye.transform.position = aim - dir * (10.4f + pull * 5) + Vector3.up * (10 + pull * 5);
+                    eye.transform.LookAt(aim + dir * 2.4f + Vector3.up * (-.8f + pull * 1.1f));
+                }
+                else
+                {
+                    // Orbit the shoulder pivot. Keep the horizon visible even in the boss arena.
+                    var right = Vector3.Cross(Vector3.up, dir);
+                    float angle = HasLock ? 13 : 12 + pitch;
+                    var pivot = Defense.Flat(aim) + Vector3.up * (1.67f + aim.y * .42f);
+                    var orbit = Quaternion.Euler(angle, yaw, 0) * Vector3.forward;
+                    eye.transform.position = pivot + right * .94f - orbit * (5.65f + pull * .85f);
+                    eye.transform.LookAt(pivot + right * .58f + dir * 2.5f - Vector3.up * .47f);
+                }
             }
             var delta = (phase >= 3 ? finale : aim) + Vector3.up - eye.transform.position;
             var ray = new Ray(eye.transform.position, delta);

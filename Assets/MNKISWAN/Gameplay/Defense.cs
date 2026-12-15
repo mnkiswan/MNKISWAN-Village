@@ -80,14 +80,54 @@ namespace Kingdom
             return result;
         }
 
+        // Retain the two spawned players, their ownership and the Relay connection.
+        // A checkpoint retry keeps earlier victories and respawns the current wave.
+        void Replay(int sector)
+        {
+            elapsed = 0;
+            reinforcements = false;
+            resumed = true;
+            King.Command.Value = 0;
+            King.TimeInBattle.Value = 0;
+            King.Defeated.Value = Starts[sector] - Patrol;
+            while (King.Units.Count > Starts[sector]) King.Units.RemoveAt(King.Units.Count - 1);
+            var origin = sector == 0 ? Start : Gates[sector - 1];
+            for (int i=0; i<Patrol; i++)
+                King.Units[i] = new Fighter { Point = origin, Type = i % 4 };
+            foreach (var h in new[] {King, Swan})
+            {
+                h.Position.Value = origin + (h.Flying ? new Vector3(2,2.4f,0) : Vector3.zero);
+                h.Health.Value = 100;
+                h.Stamina.Value = 100;
+                h.Mana.Value = 75;
+                h.ReplayVote.Value = h.Action.Value = 0;
+                h.Focus.Value = h.Move = h.Dash = Vector3.zero;
+                h.SpecialReady.Value = h.GuardUntil.Value = h.WardUntil.Value = h.WardReady.Value = 0;
+                h.RiposteUntil.Value = h.CallReady.Value = h.BondUntil.Value = h.Cooldown.Value = 0;
+                h.RecoverAt = h.HeavyAt = h.ParryReady = h.LeapUntil = h.AttackAt = h.DodgeUntil = h.SkillAt = 0;
+                h.Combo = h.Buttons = h.Pending = 0;
+                h.LockedEnemy = -1;
+            }
+            Enter(sector);
+            King.Round.Value++;
+            Debug.Log($"KINGDOM replay round={King.Round.Value} sector={sector}");
+        }
+
         public void Tick(float dt)
         {
-            if (!King || !King.IsServer || !King.IsSpawned || King.Phase.Value >= 3) return;
+            if (!King || !King.IsServer || !King.IsSpawned) return;
             if (!Swan || !Swan.IsSpawned || !Swan.Ready.Value || !King.Ready.Value)
             {
                 resumed = false;
                 return;
             }
+            int vote = King.ReplayVote.Value;
+            if (vote != 0 && Swan.ReplayVote.Value == vote)
+            {
+                Replay(vote == 1 ? King.Sector.Value : 0);
+                return;
+            }
+            if (King.Phase.Value >= 3) return;
             if (!resumed)
             {
                 resumed = true;
@@ -160,6 +200,14 @@ namespace Kingdom
             }
         }
 
+        static int SwordTarget(Vector3 p, float reach)
+        {
+            int i = King.LockedEnemy;
+            if (i >= First && i < King.Units.Count && King.Units[i].HP > 0 &&
+                Range(p, King.Units[i].Point) <= reach) return i;
+            return Nearest(p, reach);
+        }
+
         void StepHero(Hero h, float dt)
         {
             if (Time.time - h.LastInput > .35f) { h.Move = Vector3.zero; h.Buttons = h.Pending = 0; }
@@ -190,9 +238,9 @@ namespace Kingdom
                     h.Animate(3);
                     h.Pending = 0;
                 }
-                else if ((h.Pending & 32) != 0 && Nearest(p, 6) >= 0 && Spend(h, 30))
+                else if ((h.Pending & 32) != 0 && SwordTarget(p, 6) >= 0 && Spend(h, 30))
                 {
-                    h.Focus.Value = King.Units[Nearest(p, 6)].Point;
+                    h.Focus.Value = King.Units[SwordTarget(p, 6)].Point;
                     h.HeavyAt = elapsed + .46f;
                     h.AttackAt = elapsed + .96f;
                     h.Animate(6);
@@ -237,7 +285,7 @@ namespace Kingdom
             }
             if ((h.Pending & 8) != 0 && elapsed >= h.SpecialReady.Value && King.Phase.Value == 1)
             {
-                int enemy = Nearest(p, air ? 18 : 10);
+                int enemy = air ? Nearest(p, 18) : SwordTarget(p, 10);
                 if (enemy >= 0 && (air || Spend(h, 25)))
                 {
                     h.Focus.Value = King.Units[enemy].Point;
@@ -285,7 +333,7 @@ namespace Kingdom
             p = Walk(p, Flat(step)) + Vector3.up * (air ? Mathf.Clamp(p.y + step.y, 1.8f, 6) : 0);
             h.Position.Value = p;
             if (h.Buttons == 0 || elapsed < h.AttackAt) return; if (elapsed - h.AttackAt > 1) h.Combo = 0;
-            int target = Nearest(p, air ? 14 : 4.2f, air);
+            int target = air ? Nearest(p, 14, true) : SwordTarget(p, 4.2f);
             if (target < 0) return;
             if (!air && h.RiposteUntil.Value > elapsed)
             {
@@ -309,8 +357,13 @@ namespace Kingdom
             else
             {
                 if (++h.Combo % 3 == 0) { Sweep(p, 5, 36); h.Animate(4); return; }
+                var forward = Toward(p, h.Focus.Value);
                 for (int i = First; i < King.Units.Count; i++)
-                    if (Range(King.Units[i].Point, p) < 4.25f) Hit(i, i == target ? 30 : 16);
+                {
+                    var delta = Flat(King.Units[i].Point - p);
+                    if (i == target) Hit(i, 30);
+                    else if (delta.sqrMagnitude < 18 && Vector3.Dot(delta.normalized, forward) > .15f) Hit(i, 16);
+                }
             }
             h.Animate(1);
         }

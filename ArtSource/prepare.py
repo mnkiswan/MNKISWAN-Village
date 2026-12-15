@@ -1,7 +1,8 @@
-"""Run from the project root with Python and NumPy, then use MNKISWAN > Rebuild Meshy heroes."""
+"""Run from the project root with Python, NumPy and Pillow, then use MNKISWAN > Rebuild Meshy heroes."""
 from collections import Counter
 from pathlib import Path
-import numpy as np,struct,json
+import numpy as np,struct,json,io
+from PIL import Image
 Path('Logs').mkdir(exist_ok=True)
 paths=[Path('ArtSource',role+'.glb') for role in ['MNKI','SWAN']]
 for name,path in zip(['MNKI','SWAN'],paths):
@@ -40,6 +41,26 @@ for name,path in zip(['MNKI','SWAN'],paths):
  indices=attr['JOINTS_0'].astype('<i4')
  weights=attr['WEIGHTS_0'].copy()
  extras=[]
+ # Group duplicated UV seams so coincident points always deform together.
+ _,weld=np.unique(pos.round(5),axis=0,return_inverse=True)
+ weld=weld.ravel()
+ tex=d['images'][d['textures'][1]['source']]
+ image=np.asarray(Image.open(io.BytesIO(view(tex['bufferView']))).convert('RGB'))
+ h,w=image.shape[:2]
+ u,v=(attr['TEXCOORD_0']*[w,h]).astype(int).T
+ light=image[v%h,u%w].mean(1)
+ light=(np.bincount(weld,light)/np.bincount(weld))[weld]
+ def ramp(value,lo,hi):
+  t=np.clip((value-lo)/(hi-lo),0,1)
+  return t*t*(3-2*t)
+ def trunk(selection,levels):
+  # Piecewise interpolation between joints along the spine, independent of sleeves.
+  for (lo,parent),(hi,child) in zip(levels,levels[1:]):
+   f=selection&(y>=lo)&(y<hi)
+   t=ramp(y[f],lo,hi)
+   indices[f]=[bones.index(parent),bones.index(child),0,0]
+   weights[f]=np.stack([1-t,t,t*0,t*0],1)
+ wing=np.zeros(len(y),bool)
  for root,count in Counter(roots).most_common(1 if name=='MNKI' else 2):
   chosen=roots==root
   assert count>600
@@ -53,7 +74,11 @@ for name,path in zip(['MNKI','SWAN'],paths):
    side=np.sign(x[chosen].mean())
    attachment='UpperChest'
    a=[side*.116,1.233,-.124];b=[side*.345,1.22,-.139]
-   blend=np.clip((abs(x)-.115)/.088,0,1)
+   # The brown locks and white feathers share triangles in the source.
+   # Keep the welded roots on the chest and flex only the outer feathers.
+   chosen=chosen&(light>110)
+   wing|=chosen
+   blend=ramp(abs(x),.215,.337)*ramp(light,110,174)
    tip=np.clip((abs(x)-.28)/.14,0,1)
    label=('Left' if side>0 else 'Right')+'Wing'
   first=len(bones)+len(extras)
@@ -83,6 +108,81 @@ for name,path in zip(['MNKI','SWAN'],paths):
     weights[same,k]+=weights[same,j]
     weights[same,j]=0
   assert not np.any(weights[cloth]*np.isin(indices[cloth],np.arange(8,22)))
+  # Below the shoulders the rear surface is hair and feathers only.
+  mask=(y>.83)&(y<1.167)
+  labels=np.arange(len(pos))
+  keys={}
+  for i,p in enumerate(pos.round(5)):union(i,keys.setdefault(tuple(p),i))
+  for a,b,c in acc(prim['indices']).reshape(-1,3):union(a,b);union(b,c)
+  roots=np.array([find(i) for i in range(len(pos))])
+  rear=roots==roots[np.argmin(np.linalg.norm(pos-[0,1.04,-.205],axis=1))]
+  assert rear.sum()>4000 and z[rear].max()<.05
+  hair=(~wing)&(y>.865)&(y<1.45)&(abs(x)<.33)&(z<-.022)&(light<115)
+  back=(~wing)&(y>.88)&(y<1.36)&(z<-.076)
+  hair=(hair&(y>=1.15))|(rear&~wing)|((y>1.13)&(y<1.4)&(z<.055)&(light<94)&~wing)
+  trunk(hair|back,[(.8,'Chest'),(1.02,'Chest'),(1.16,'UpperChest'),(1.31,'Head'),(1.5,'Head')])
+  # Keep shoulder and hand weights out of the front of the blouse.
+  blouse=(y>=1.04)&(y<1.24)&(abs(x)<.095)&(z>-.04)
+  trunk(blouse,[(1.01,'Spine'),(1.11,'Chest'),(1.24,'UpperChest')])
+  assert not np.any(weights[hair]*np.isin(indices[hair],np.arange(8,22)))
+  assert not np.any(weights[hair]*(indices[hair]>=len(bones)))
+  print('Independent locks / feathers',hair.sum(),wing.sum())
+ else:
+  # Below the armpits, isolate the middle surface from the two hanging sleeves.
+  mask=(y>.815)&(y<1.074)
+  labels=np.arange(len(pos))
+  keys={}
+  for i,p in enumerate(pos.round(5)):union(i,keys.setdefault(tuple(p),i))
+  for a,b,c in acc(prim['indices']).reshape(-1,3):union(a,b);union(b,c)
+  roots=np.array([find(i) for i in range(len(pos))])
+  body=roots[np.argmin(np.linalg.norm(pos-[0,1,.12],axis=1))]
+  torso=(roots==body)
+  assert torso.sum()>1000 and abs(x[torso]).max()<.2
+  # Sleeves converge at the shoulders. Blend across the underarm, keeping
+  # the collar, hood and chest independent of elbow and wrist movement.
+  center=abs(x+.018)
+  hood=(y>=1.074)&(y<1.358)&((center<.102)|(z<-.074)|(y>1.255))
+  trunk(torso|hood,[(.81,'Hips'),(.97,'Spine'),(1.09,'Chest'),(1.22,'UpperChest'),(1.30,'UpperChest'),(1.39,'Head')])
+  cuff=np.isin(indices,[i for i,n in enumerate(bones) if 'LowerArm' in n or 'Hand' in n or n.startswith('Bone_')])
+  for side,sign in [('Left',1),('Right',-1)]:
+   outer=(y>1.13)&(y<1.26)&(sign*(x+.018)>.1)&~hood
+   indices[outer[:,None]&cuff]=bones.index(side+'UpperArm')
+  print('Independent hoodie',torso.sum(),hood.sum())
+ # Smooth the shoulder joins along actual triangle edges. Weld UV splits
+ # first, so adjacent panels do not tear when their bone assignments blend.
+ tri=weld[acc(prim['indices']).reshape(-1,3)]
+ src,dst=tri.ravel(),np.roll(tri,-1,axis=1).ravel()
+ count=weld.max()+1
+ degree=np.bincount(src,minlength=count)
+ skinmap=np.zeros((count,len(bones)+len(extras)))
+ np.add.at(skinmap,(weld[:,None],indices),weights)
+ skinmap/=np.bincount(weld)[:,None]
+ region=(y>.79)&(y<1.425)
+ if name=='SWAN':
+  # Keep the skirt, hanging hair and wing tips disconnected from wrist motion.
+  fixed=cloth|((rear|wing)&(y<1.095))|((abs(x)>.35)&wing)
+ else:
+  fixed=(torso&(y>.895)&(y<1.01))|(hood&(y>1.28)&(y<1.31))|(y<.755)
+  region=(y>.755)&(y<1.416)
+ movable=np.unique(weld[region&~fixed])
+ active=np.where(skinmap[movable].max(0)>0)[0]
+ for _ in range(28 if name=='SWAN' else 14):
+  for k in active:
+   avg=np.bincount(src,skinmap[dst,k],minlength=count)/np.maximum(1,degree)
+   skinmap[movable,k]=.3*skinmap[movable,k]+.7*avg[movable]
+ if name=='SWAN':
+  locks=hair|(back&(abs(x)<.19))
+  armIds=[i for i,bone in enumerate(bones) if 'Arm' in bone or 'Hand' in bone or 'Shoulder' in bone or bone.startswith('Bone_')]
+  skinmap[np.ix_(weld[locks],armIds)]=0
+  skinmap[weld[locks],len(bones):]=0
+  skinmap[np.ix_(weld[wing],armIds)]=0
+ else:
+  for k,bone in enumerate(bones):
+   if 'LowerArm' in bone or 'Hand' in bone:
+    skinmap[weld[torso|hood],k]=0
+ best=np.argsort(-skinmap,axis=1)[:,:4]
+ indices[region]=best[weld[region]]
+ weights[region]=np.take_along_axis(skinmap,best,axis=1)[weld[region]]
  order=np.argsort(-weights,axis=1)
  indices=np.take_along_axis(indices,order,1)
  weights=np.take_along_axis(weights,order,1)

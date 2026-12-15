@@ -89,6 +89,7 @@ namespace Kingdom
                 aim = local.Position.Value;
             }
             if (!King) return;
+            if (shownRound != King.Round.Value) ResetView();
             if (King && Swan) paired += Time.deltaTime; else paired = 0;
             if (!local.Ready.Value && (Input.GetKeyDown(KeyCode.Return) || demo && paired > 2.5f)) local.ReadyRpc();
             if (phase != King.Phase.Value)
@@ -107,6 +108,7 @@ namespace Kingdom
             if (!Both || phase < 1 || phase >= 3) return;
             if (!menu && !TouchMode && Input.GetMouseButton(1)) yaw += Input.GetAxisRaw("Mouse X") * 3;
             bool air = local.Flying;
+            if (!menu && !air) GroundView();
             Vector3 move = new Vector3(Axis(KeyCode.D, KeyCode.A), air ? Axis(KeyCode.Space, KeyCode.LeftControl) : 0, Axis(KeyCode.W, KeyCode.S));
             move = Quaternion.Euler(0, yaw, 0) * move;
             if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.Q)) queued |= 2;
@@ -156,12 +158,20 @@ namespace Kingdom
                 f.Root.rotation = Quaternion.Euler(0, 180, 0);
                 return;
             }
-            Follow(f, h.Position.Value);
+            bool strafe = !h.Flying && local == King && HasLock;
+            Follow(f, h.Position.Value, !strafe && (h.Flying || clock >= facingUntil));
+            if (strafe)
+            {
+                var look = Defense.Flat(King.Units[locked].Point - h.Position.Value);
+                if (look.sqrMagnitude > .04f)
+                    f.Root.rotation = Quaternion.Slerp(f.Root.rotation, Quaternion.LookRotation(look), 1 - Mathf.Exp(-20 * Time.deltaTime));
+            }
             if (h.Action.Value == f.action) return;
             f.action = h.Action.Value;
             int kind = f.action % 10;
             if (kind == 1 || kind == 4 || kind == 5 || kind == 6)
             {
+                if (!h.Flying) facingUntil = clock + .36f;
                 var dir = Defense.Flat(h.Focus.Value - h.Position.Value);
                 if (dir.sqrMagnitude > .01f) f.Root.rotation = Quaternion.LookRotation(dir);
                 if (kind != 6) Spell.Cast(h.Position.Value, h.Focus.Value, h.Flying, kind != 1);
@@ -182,7 +192,8 @@ namespace Kingdom
         }
         void ShowPetals()
         {
-            var burst = gameObject.AddComponent<ParticleSystem>();
+            if (!petals) petals = gameObject.AddComponent<ParticleSystem>();
+            var burst = petals;
             burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = burst.main;
             main.startSize = .057f; main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI);
@@ -202,6 +213,7 @@ namespace Kingdom
         void LateUpdate()
         {
             if (!eye || !local || !King) return;
+            if (shownRound != King.Round.Value) return;
             Present(King, mnki); Present(Swan, swan);
             wardRing.gameObject.SetActive(phase < 3 && King.WardUntil.Value > King.TimeInBattle.Value);
             wardRing.position = mnki.Root.position + Vector3.up * (.2f + .12f * Mathf.Sin(clock * 5));
@@ -234,6 +246,39 @@ namespace Kingdom
                 Debug.Log($"KINGDOM owner={local.OwnerClientId} listeners={FindObjectsByType<AudioListener>().Length} camera={eye.transform.position} MNKI={eye.WorldToViewportPoint(mnki.Root.position + Vector3.up)} SWAN={eye.WorldToViewportPoint(swan.Root.position + Vector3.up)}");
             }
         }
+        int shownRound;
+        ParticleSystem petals;
+        void ResetView()
+        {
+            shownRound = King.Round.Value;
+            foreach (var u in units) u?.Release();
+            units.Clear();
+            phase = chapter = sector = -1;
+            queued = 0;
+            menu = false;
+            stickId = lookId = locked = -1;
+            stick = Vector2.zero;
+            yaw = pitch = facingUntil = 0;
+            aim = local.Position.Value;
+            mnki.Root.position = King.Position.Value;
+            if (Swan) swan.Root.position = Swan.Position.Value;
+            mnki.Root.rotation = swan.Root.rotation = Quaternion.identity;
+            mnki.action = swan.action = 0;
+            if (petals) petals.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            CancelInvoke(nameof(HideRing));
+            HideRing();
+            music.Stop();
+        }
+
+        void ReplayButton(float x, float y, int choice, string label)
+        {
+            bool selected = local.ReplayVote.Value == choice;
+            var other = local.Flying ? King : Swan;
+            bool partner = other && other.ReplayVote.Value == choice;
+            if (Button(x, y, 322, selected ? "Voted  /  Cancel" : partner ? "Accept " + label : label, partner || selected))
+                local.ReplayRpc(selected ? 0 : choice, King.Round.Value);
+        }
+
         void Leave() => FindAnyObjectByType<ConnectionManager>().RequestShutdown();
 
         void OnGUI()
@@ -242,10 +287,11 @@ namespace Kingdom
             float mid = Width / 2;
             if (menu || !local || !King)
             {
-                Box(mid - 187, 263, 374, 200);
+                Box(mid - 187, 258, 374, 278);
                 Text(mid - 160, 280, 320, menu ? "Party menu" : "Connecting...", 24, Gold, true, true);
                 if (menu && Button(mid - 155, 338, 310, "Resume", true)) menu = false;
-                if (Button(mid - 155, 398, 310, "Return to menu")) Leave();
+                if (Both && phase > 0) ReplayButton(mid - 161, 397, 2, "Restart game");
+                if (Button(mid - 155, 456, 310, "Return to menu")) Leave();
                 return;
             }
             if (phase >= 3)
@@ -253,10 +299,19 @@ namespace Kingdom
                 Box(mid - 332, 30, 664, 106);
                 Text(mid - 320, 38, 640, phase == 3 ? "Village reclaimed" : "Party defeated", 34, Gold, true, true);
                 Text(mid - 320, 95, 640, phase == 3 ? "SWAN    “We can go home.”      MNKI    “I was home with you.”" : "Regroup and try again together.", 18, Ivory, false, true);
-                if (Button(mid - 148, 602, 296, "Return to menu", true)) Leave();
+                Box(mid - 350, 527, 700, 170);
+                Text(mid-340,534,680, Both ? "Choose together to keep your party" : "Waiting for your partner", 19, Ivory, false, true);
+                if (Both)
+                {
+                    if (phase == 4) ReplayButton(mid - 331, 573, 1, "Retry area");
+                    ReplayButton(mid + (phase == 4 ? 9 : -161), 573, 2, "Restart game");
+                }
+                if (Button(mid - 161, 633, 322, "Return to menu")) Leave();
                 return;
             }
             bool air = local.Flying;
+            if (TouchMode && !air && Both && phase == 1 && Button(Width-144, 287, 126, HasLock ? "Unlock" : "Lock"))
+                ToggleLock();
             if (TouchMode && Button(Width-126, 225, 108, "Menu"))
             {
                 menu=true;
@@ -295,6 +350,7 @@ namespace Kingdom
             Box(mid - 218, 20, 436, 84);
             var position = local.Position.Value;
             int nearest = Defense.Nearest(position, 300);
+            if (!air && HasLock) nearest = locked;
             var waypoint = nearest < 0 ? Defense.Shrine : King.Units[nearest].Point;
             var bearing = Defense.Toward(position, waypoint);
             float angle = Mathf.DeltaAngle(yaw, Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg);
@@ -315,10 +371,14 @@ namespace Kingdom
                 var p = eye.WorldToViewportPoint(units[i].Root.position + Vector3.up * units[i].Height);
                 if (p.z <= 0 || p.z > 30) continue;
                 float x = p.x * Width - 25, y = (1 - p.y) * 720;
+                if (!air && i == locked && p.x > 0 && p.x < 1)
+                    Sigil.Draw(7, x+25, Mathf.Clamp(y-15,142,530), 30, Gold);
                 if (y < 168 || y > 565 || (King.TimeInBattle.Value - lineAt < 4.6f && y < 219)) continue;
                 Box(x, y, 50, 6); Box(x, y, 50 * health, 6, i < Defense.Patrol ? Mint : u.Mark > 0 ? Gold : 0xe45343);
             }
             Deck(air, mid);
+            if (King.ReplayVote.Value == 2 || Swan.ReplayVote.Value == 2)
+                ReplayButton(mid-161, 222, 2, "Restart game");
         }
     }
 }

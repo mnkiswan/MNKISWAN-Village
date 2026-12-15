@@ -10,9 +10,13 @@ Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) on two dev
 
 Open parties accept any matching player. For a guaranteed pairing, choose **Private party** on both devices, host and share the displayed code. Use the same edition and version on both devices. If the host leaves, the match ends. Browser play skips the desktop films and LAN options.
 
+### Playing again
+
+Both players should refresh after an update. After defeat, choose **Retry area** to replay the current area or **Restart game** to return to the orchard. You can also restart after victory or from the menu during combat. Both players must agree on the same option. Select your vote again to cancel. A replay keeps the same session and roles.
+
 ### Touch controls
 
-Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Menu** to leave. If a phone runs low on memory, close other tabs before loading.
+Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. Tap it again for free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
 
 ### The sword and the bond
 
@@ -43,7 +47,8 @@ SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort
 | Input | MNKI • Freedom | SWAN • Strategy |
 | --- | --- | --- |
 | WASD | Run relative to the camera | Glide relative to the camera |
-| Hold right mouse and drag | Orbit | Orbit |
+| Hold right mouse and drag | Turn and tilt the shoulder camera | Orbit |
+| Tab or middle click | Toggle enemy lock within 20 m | - |
 | Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Mark nearby enemies and damage exposed targets with a golden ray |
 | Left Shift or Q | Dodge in the movement direction | Pulse to heal allies, mark threats |
 | C | Summon defenders | Share mana and empower the squad |
@@ -51,7 +56,7 @@ SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort
 | G | Wind up a heavy sweep for 0.46 seconds | Switch the squad between escorting MNKI and SWAN |
 | E | Order the squad to escort MNKI or SWAN | Sunburst marks and damages enemies within 6 m of the target every 7 seconds |
 | Space / Left Ctrl | Space leaps at an enemy within 10 m and strikes on landing every 4 seconds | Ascend / descend. Release to hover |
-| Esc | Resume or leave | Resume or leave |
+| Esc | Resume, restart or leave | Resume, restart or leave |
 
 MNKI has 100 stamina. Light strikes cost 9, parries 12, dodges 22, leaps 25 and heavy sweeps 30. A successful parry restores 25. Stop spending stamina for 0.65 seconds to recover 27 per second. A heavy sweep slows movement and commits MNKI until the strike lands. Dodge through the red markers or parry just before impact.
 
@@ -79,7 +84,7 @@ Serve `Builds/Village` over HTTP for testing. The Pages branch contains `index.h
 
 ## Homecoming assets
 
-Run `python ArtSource/score.py` with NumPy to regenerate the music and cues. The project includes the painted menu background, procedural icons and the LanternSteel shader. To reapply SWAN’s clothing weights after changing the source GLB, run `python ArtSource/prepare.py`, then add `-repairSwan` to the Unity browser build command. The repair checks vertex count and order before modifying the mesh.
+Run `python ArtSource/score.py` with NumPy to regenerate the music and cues. The project includes the painted menu background, procedural icons and the LanternSteel shader. To reapply SWAN’s skin weights after changing the source GLB, run `python ArtSource/prepare.py`, then add `-repairSwan -repairMnki` to the Unity browser build command. The repair checks vertex count and order before modifying the mesh.
 
 ## Editing the battle
 
@@ -89,7 +94,7 @@ The village is built at runtime from Assets/MNKISWAN. Village.cs places the stre
 
 The editable MNKI and SWAN prefabs are in Assets/MNKISWAN/Resources. Their meshes, URP materials, base colour textures, normal maps and 12 legacy animation clips are in Assets/MNKISWAN/Heroes. Drag either prefab into an empty scene to inspect the bones. HeroClips stores named clips. HeroRig samples the local skeleton in the game and adds procedural motion for casting, hovering, wing flaps, tail movement and combat. Animation never drives the network transform. The run cycle and two victory gestures come from the GLBs. Other clips are available for editing.
 
-The project opens with its imported assets. No Meshy service, Blender or Python install is required to play. To regenerate from the two archived GLBs only, run `python ArtSource/prepare.py` with NumPy available from the project root, open Unity and choose **MNKISWAN → Rebuild Meshy heroes**. This overwrites generated meshes, clips, materials and prefabs. The converter assumes these two specific skeletons, texture layouts and rest poses. For different models, revise the cut regions and joint mappings first.
+The project opens with its imported assets. No Meshy service, Blender or Python install is required to play. To regenerate from the two archived GLBs only, run `python ArtSource/prepare.py` with NumPy and Pillow available from the project root, open Unity and choose **MNKISWAN → Rebuild Meshy heroes**. This overwrites generated meshes, clips, materials and prefabs. The converter assumes these two specific skeletons, texture layouts and rest poses. For different models, revise the cut regions and joint mappings first.
 
 ## Reproduce the Windows checks
 

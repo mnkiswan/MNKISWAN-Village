@@ -137,6 +137,11 @@ namespace Kingdom
             beat += dt; elapsed += dt;
             if (previous != action) { previous = action; elapsed = 0; kind = action % 10; }
             if (victory) { celebrate += dt; kind = 0; moving = 0; }
+            else if (celebrate > 0)
+            {
+                celebrate = 0;
+                if (grip) grip.gameObject.SetActive(true);
+            }
             float length = kind == 5 ? .72f : kind == 2 ? (air ? .85f : .31f) : .45f;
             float phase = Mathf.Clamp01(elapsed / length);
             float power = kind == 0 ? 0 : Mathf.Sin(phase * Mathf.PI);
@@ -148,7 +153,7 @@ namespace Kingdom
             if (air)
             {
                 float flap = beat * 4.2f;
-                if (victory) Sample("Big_Heart_Gesture", celebrate, Mathf.Clamp01(celebrate * 3));
+                if (victory) Sample("Big_Heart_Gesture", celebrate, .77f * Mathf.Clamp01(celebrate * 3));
                 else
                 {
                     model.localRotation = Quaternion.Euler(18 * moving - 5 * power, 0, 3 * Mathf.Sin(beat * 2));
@@ -170,9 +175,9 @@ namespace Kingdom
                     int s = i == 0 ? -1 : 1;
                     string bone = i == 0 ? "LeftWing" : "RightWing";
                     var t = J(bone);
-                    t.localRotation *= Quaternion.Euler(0, s * 16, s * (34 + 19 * Mathf.Sin(flap) + power * 16));
-                    t.localScale = new Vector3(1.65f, 1.11f, 1);
-                    J(bone + "Tip").localRotation *= Quaternion.Euler(0, s * 6, s * (14 * Mathf.Sin(flap - .9f) + 10));
+                    t.localRotation *= Quaternion.Euler(0, -s * 13, s * (27 + 13 * Mathf.Sin(flap) + power * 9));
+                    t.localScale = new Vector3(1.48f, 1.06f, 1);
+                    J(bone + "Tip").localRotation *= Quaternion.Euler(0, -s * 6, s * (11 * Mathf.Sin(flap - .9f) + 8));
                 }
                 return;
             }

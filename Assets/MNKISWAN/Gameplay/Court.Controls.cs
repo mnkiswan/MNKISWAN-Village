@@ -115,7 +115,11 @@ namespace Kingdom
                 if (id == stickId) { stick=Vector2.ClampMagnitude((p-StickCenter)/82,1); continue; }
                 if (id == lookId)
                 {
-                    if (touch.phase == TouchPhase.Moved) yaw += Mathf.Clamp(touch.deltaPosition.x/Scale,-70,70)*.22f;
+                    if (touch.phase == TouchPhase.Moved && (air || !HasLock))
+                    {
+                        yaw += Mathf.Clamp(touch.deltaPosition.x/Scale,-70,70)*.22f;
+                        if (!air) pitch = Mathf.Clamp(pitch-touch.deltaPosition.y/Scale*.13f,-10,12);
+                    }
                     continue;
                 }
                 bool hit = false;
@@ -185,7 +189,7 @@ namespace Kingdom
             else
             {
                 Box(mid-293,569,586,36);
-                Text(mid-293,573,586,"WASD   Move       /       Right drag   Orbit       /       Esc   Menu",17,Ivory,false,true);
+                Text(mid-293,573,586,air ? "WASD   Move     /     Right drag   Orbit     /     Esc   Menu" : "WASD   Move    /    Right drag   Orbit    /    Tab   Lock    /    Esc   Menu",17,Ivory,false,true);
             }
             for (int i=0;i<(air?8:7);i++)
             {
