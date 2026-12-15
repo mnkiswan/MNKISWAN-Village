@@ -22,8 +22,11 @@ namespace Kingdom
             GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
+        static readonly System.Collections.Generic.Dictionary<(int, int, bool, bool), GUIStyle> styles = new();
         public static GUIStyle Style(int size, int c, bool display = false, bool center = false)
         {
+            var key = (size, c, display, center);
+            if (styles.TryGetValue(key, out var cached) && cached.font) return cached;
             var s = new GUIStyle(GUI.skin.label)
             {
                 font = display ? KingdomArt.Art.display : KingdomArt.Art.body,
@@ -31,7 +34,7 @@ namespace Kingdom
                 alignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft,
                 padding = new RectOffset()
             };
-            s.normal.textColor = Grove.Tint(c); return s;
+            s.normal.textColor = Grove.Tint(c); return styles[key] = s;
         }
         public static void Text(float x, float y, float w, string text, int size = 18, int c = Ivory, bool display = false, bool center = false)
             => GUI.Label(new Rect(x, y, w, size * 1.6f), text, Style(size, c, display, center));
@@ -54,7 +57,18 @@ namespace Kingdom
         string address = "127.0.0.1", code = "";
         int page;
         float start, busy;
-        bool auto;
+        bool auto, searching;
+        static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+        void OpenParty(bool host)
+        {
+            if (!online.interactable) { notice = "Waiting for sign-in. Check your connection."; return; }
+            sessions.ConnectionFailed = false;
+            searching = !host;
+            Invite = notice = "";
+            busy = Time.time + 45;
+            if (host) sessions.CreateSessionRequest("MNKISWAN-Village-7", false);
+            else sessions.QuickJoinRequest();
+        }
         static bool launched;
         string notice = "";
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -83,7 +97,7 @@ namespace Kingdom
             auto = !launched && (Flag("-kingHost") || Flag("-kingJoin"));
             cinema = gameObject.AddComponent<Cinema>();
             if (Flag("-kingReel")) StartCoroutine(Reel());
-            else if (!auto && !introSeen) { introSeen = true; cinema.Play(0); }
+            else if (!Web && !auto && !introSeen) { introSeen = true; cinema.Play(0); }
             if (Flag("-kingDemo") && !launched) Invoke(nameof(CaptureMenu), 1);
         }
         System.Collections.IEnumerator Reel()
@@ -134,12 +148,13 @@ namespace Kingdom
             if (busy > 0 && (busy <= Time.time || sessions.ConnectionFailed))
             {
                 busy = 0;
-                notice = "Could not connect. Check the address or code.";
+                notice = searching ? "No open party found. Ask MNKI to host first." : "Connection failed. Please try again.";
+                searching = false;
                 sessions.ConnectionFailed = false;
             }
             Begin(); if (cinema && cinema.Busy) { cinema.Draw(); return; }
             float x = Width * .055f;
-            Box(x - 24, 75, 409, 570, 0x092a30, .94f);
+            Box(x - 24, 75, 409, 595, 0x092a30, .94f);
             Box(x, 110, 52, 4, Gold);
             Text(x, 128, 360, "THE   MONKEY   KINGDOM", 18, Mint);
             Text(x - 2, 151, 380, "MNKISWAN", 55, Gold, true);
@@ -152,10 +167,13 @@ namespace Kingdom
             }
             else if (page == 0)
             {
-                if (Button(x, 342, 352, "Play Together", true)) page = 1;
-                if (Button(x, 405, 352, "Settings")) page = 2;
-                if (Button(x, 468, 352, "Exit")) Application.Quit();
-                if (Button(x, 531, 352, "Cinematics")) page = 5;
+                if (Button(x, 342, 352, online.interactable ? "Host as MNKI" : "Signing in...", true)) OpenParty(true);
+                if (Button(x, 401, 352, "Join as SWAN")) OpenParty(false);
+                Text(x, 450, 365, notice == "" ? "Open parties   /   First available partner" : notice, 15, Mint);
+                if (Button(x, 488, 352, "Private party" + (Web ? "" : "  /  LAN"))) page = Web ? 4 : 1;
+                if (Button(x, 547, 352, "Settings")) page = 2;
+                if (!Web && Button(x, 603, 168, "Exit")) Application.Quit();
+                if (!Web && Button(x + 175, 603, 177, "Cinematics")) page = 5;
             }
             else if (page == 5)
             {
@@ -182,6 +200,7 @@ namespace Kingdom
                     if (Button(x, 350, 352, "Host Game", true))
                     {
                         if (page == 3) Direct(true);
+                        else if (!online.interactable) notice = "Waiting for sign-in.";
                         else { Invite = ""; busy = Time.time + 60; sessions.CreateSessionRequest("MNKISWAN", true); }
                     }
                     Text(x, 408, 350, page == 3 ? "Host IPv4 address" : "Session code");
@@ -195,7 +214,7 @@ namespace Kingdom
                     }
                 }
                 Text(x, 535, 364, notice, 14, Gold);
-                if (Button(x, 560, 352, "Back")) { page = page == 1 ? 0 : 1; notice = ""; }
+                if (Button(x, 560, 352, "Back")) { page = Web || page == 1 ? 0 : 1; notice = ""; }
             }
         }
     }

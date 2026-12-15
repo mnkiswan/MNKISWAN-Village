@@ -189,7 +189,7 @@ namespace Unity.BossRoom.Gameplay.UI
                 return;
             }
 
-            m_ConnectionManager.StartHostSession(m_LocalUser.DisplayName);
+            m_ConnectionManager.StartClientSession(m_LocalUser.DisplayName);
 
             var result = await m_MultiplayerServicesFacade.TryQuickJoinSessionAsync();
 
@@ -212,7 +212,7 @@ namespace Unity.BossRoom.Gameplay.UI
 
         void OnJoinedSession(ISession remoteSession)
         {
-            Kingdom.Title.Invite = "SESSION CODE    " + remoteSession.Code;
+            Kingdom.Title.Invite = remoteSession.IsPrivate ? "SESSION CODE    " + remoteSession.Code : "Open party    /    Choose Join as SWAN on another device";
             m_MultiplayerServicesFacade.SetRemoteSession(remoteSession);
 
             Debug.Log($"Joined session with ID: {m_LocalSession.SessionID}");

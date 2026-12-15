@@ -22,7 +22,8 @@ namespace Unity.BossRoom.UnityServices.Sessions
             // Filter for open sessions only
             m_FilterOptions = new List<FilterOption>
             {
-                new(FilterField.AvailableSlots, "0", FilterOperation.Greater)
+                new(FilterField.AvailableSlots, "0", FilterOperation.Greater),
+                new(FilterField.Name, "MNKISWAN-Village-7", FilterOperation.Equal)
             };
 
             // Order by newest sessions first
@@ -70,7 +71,8 @@ namespace Unity.BossRoom.UnityServices.Sessions
             var quickJoinOptions = new QuickJoinOptions
             {
                 Filters = m_FilterOptions,
-                CreateSession = true // create a Session if no matching Session was found
+                Timeout = TimeSpan.FromSeconds(5),
+                CreateSession = false
             };
 
             var sessionOptions = new SessionOptions

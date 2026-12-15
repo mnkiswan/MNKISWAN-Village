@@ -7,6 +7,7 @@ namespace Kingdom
 {
     internal static class Grove
     {
+        static readonly Dictionary<PrimitiveType, Mesh> Meshes = new();
         static readonly Dictionary<int, Material> Paint = new();
         public static Color Tint(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         public static Transform Node(string name, Transform parent, Vector3 pos)
@@ -16,8 +17,14 @@ namespace Kingdom
         }
         public static Transform Shape(Transform parent, PrimitiveType type, int color, float x, float y, float z, float w, float h, float d, float roll = 0)
         {
-            var go = GameObject.CreatePrimitive(type);
-            Object.Destroy(go.GetComponent<Collider>());
+            if (!Meshes.TryGetValue(type, out var mesh) || !mesh)
+            {
+                var sample = GameObject.CreatePrimitive(type);
+                mesh = Meshes[type] = sample.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(sample);
+            }
+            var go = new GameObject("Detail", typeof(MeshFilter), typeof(MeshRenderer));
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var t = go.transform;
             t.SetParent(parent, false);
             t.localPosition = new Vector3(x, y, z);
@@ -33,13 +40,31 @@ namespace Kingdom
             return t;
         }
 
+        static readonly Dictionary<(float, float), Mesh> Rings = new();
         public static void Ring(Transform parent, float r, int color, float width = .09f)
         {
-            for (int i = 0; i < 32; i++)
+            var shape = Shape(parent, Cube, color, 0, .04f, 0, 1, 1, 1);
+            if (!Rings.TryGetValue((r, width), out var mesh) || !mesh)
             {
-                float a = i * Mathf.PI / 16;
-                Shape(parent, Cube, color, r * Mathf.Sin(a), .04f, r * Mathf.Cos(a), r * .2f, .06f, width).localRotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                // Reuse one annulus for each size across impact warnings and spell casts.
+                const int segments = 48;
+                var vertices = new Vector3[segments * 2];
+                var triangles = new int[segments * 6];
+                for (int i = 0; i < segments; i++)
+                {
+                    float a = i * 2 * Mathf.PI / segments;
+                    var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                    int v = i * 2, next = (v + 2) % vertices.Length, t = i * 6;
+                    vertices[v] = dir * (r - width / 2);
+                    vertices[v + 1] = dir * (r + width / 2);
+                    triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = next;
+                    triangles[t + 3] = next; triangles[t + 4] = v + 1; triangles[t + 5] = next + 1;
+                }
+                mesh = new Mesh { name = "Ring", vertices = vertices, triangles = triangles };
+                mesh.RecalculateNormals();
+                Rings[(r, width)] = mesh;
             }
+            shape.GetComponent<MeshFilter>().sharedMesh = mesh;
         }
 
         public static void Pavilion(Transform root, Vector3 at, float size, int tiers)
@@ -77,7 +102,7 @@ namespace Kingdom
             var root = Node("Monkey Kingdom • riverside court", null, Vector3.zero);
             var sun = Node("Afternoon", root, Vector3.zero).gameObject.AddComponent<Light>();
             sun.type = LightType.Directional; sun.transform.rotation = Quaternion.Euler(48, -34, 0);
-            sun.color = Tint(0xffedd1); sun.intensity = 1.04f; sun.shadows = LightShadows.Soft; sun.shadowStrength = .62f;
+            sun.color = Tint(0xffedd1); sun.intensity = 1.04f; sun.shadows = Application.platform == RuntimePlatform.WebGLPlayer ? LightShadows.None : LightShadows.Soft; sun.shadowStrength = .62f;
             RenderSettings.sun = sun; RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Tint(0xf0e3cc); RenderSettings.ambientEquatorColor = Tint(0xabb9cb);
             RenderSettings.ambientGroundColor = Tint(0xc09784);

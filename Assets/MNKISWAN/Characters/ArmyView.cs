@@ -25,7 +25,7 @@ namespace Kingdom
             for (int s = -1; s <= 1; s += 2)
                 Shape(mark, PrimitiveType.Cube, Ink.Gold, .18f * s, 0, 0, .54f, .16f, .16f, s * 38);
             warning = Node("Impact area", null, Vector3.zero);
-            if (type >= 5) Ring(warning, type == 6 ? 5 : 2.4f, 0xff4425, .22f);
+            if (type >= 4) Ring(warning, type == 6 ? 5 : 2.4f, 0xff4425, .22f);
             warning.gameObject.SetActive(false);
             if (unit.HP <= 0) { Root.gameObject.SetActive(false); return; }
             if (type >= 4) Fx(13, unit.Point, 1.35f);
@@ -45,10 +45,10 @@ namespace Kingdom
         }
         public void Render(Fighter u, float now, Camera eye, AudioSource audio)
         {
+            if (hp <= 0) return;
             bool winding = u.Impact > now;
             warning.gameObject.SetActive(winding && hp > 0);
             warning.position = u.Aim + Vector3.up * .15f;
-            if (hp <= 0) return;
             bool boss = type == 6;
             var delta = u.Point - Root.position;
             Root.position = Vector3.Lerp(Root.position, u.Point, 1 - Mathf.Exp(-16 * Time.deltaTime));
@@ -65,6 +65,7 @@ namespace Kingdom
 
                 Fx(boss ? 4 : 3, u.Point, 2, boss ? 1 : .66f);
                 if (type >= 4) audio.PlayOneShot(KingdomArt.Art.dash, .28f);
+                Object.Destroy(warning.gameObject);
                 Object.Destroy(Root.gameObject, .15f);
                 return;
             }

@@ -9,7 +9,7 @@ namespace Kingdom
     public sealed partial class Court
     {
 
-        readonly List<MeshRenderer> walls = new();
+        readonly List<(MeshRenderer renderer, Bounds bounds)> walls = new();
         Transform beacon, village;
         int sector = -1;
         Vector3 finale;
@@ -17,7 +17,13 @@ namespace Kingdom
         {
             village = Village.Build(transform);
             foreach (var renderer in village.GetComponentsInChildren<MeshRenderer>())
-                if (renderer.bounds.max.y > 1.7f) walls.Add(renderer);
+                if (renderer.bounds.max.y > 1.7f)
+                {
+                    var bounds = renderer.bounds;
+                    bounds.Expand(2.5f);
+                    walls.Add((renderer, bounds));
+                }
+            eye.farClipPlane = 65;
             RenderSettings.fogStartDistance = 23;
             RenderSettings.fogEndDistance = 57;
             RenderSettings.fogColor = eye.backgroundColor = Grove.Tint(0xb5dcf4);
@@ -58,20 +64,21 @@ namespace Kingdom
                 if (demo)
                 {
                     float angle = Mathf.Sin(clock * .47f) * (air ? 30 : 19);
-                    if (sector == 3 && Defense.Range(aim, Defense.Shrine) < 14) angle = 12 + Mathf.Sin(King.TimeInBattle.Value * .5f) * 65;
+                    if (sector == Defense.Names.Length - 1 && Defense.Range(aim, Defense.Shrine) < 14) angle = 12 + Mathf.Sin(King.TimeInBattle.Value * .5f) * 65;
                     yaw = Mathf.LerpAngle(yaw, angle, Time.deltaTime * 2);
                 }
                 var dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-                float pull = sector == 3 ? Mathf.InverseLerp(27, 18, Defense.Range(aim, Defense.Shrine)) : 0;
+                float pull = sector == Defense.Names.Length - 1 ? Mathf.InverseLerp(27, 18, Defense.Range(aim, Defense.Shrine)) : 0;
                 eye.transform.position = aim - dir * ((air ? 10.4f : 9.4f) + pull * 5) + Vector3.up * ((air ? 10 : 8.5f) + pull * 5);
                 eye.transform.LookAt(aim + dir * 2.4f + Vector3.up * (air ? -.8f : 1.65f) + Vector3.up * pull * 1.1f);
             }
             var delta = (phase >= 3 ? finale : aim) + Vector3.up - eye.transform.position;
             var ray = new Ray(eye.transform.position, delta);
-            foreach (var r in walls)
+            float distance = delta.magnitude;
+            foreach (var (r, b) in walls)
             {
-                if (!r.gameObject.activeInHierarchy) continue; var b = r.bounds; b.Expand(2.5f);
-                r.forceRenderingOff = b.IntersectRay(ray, out float d) && d < delta.magnitude;
+                bool hidden = Mathf.Abs(b.center.z - aim.z) < distance + b.extents.z && b.IntersectRay(ray, out float d) && d < distance;
+                if (r.forceRenderingOff != hidden) r.forceRenderingOff = hidden;
             }
         }
 

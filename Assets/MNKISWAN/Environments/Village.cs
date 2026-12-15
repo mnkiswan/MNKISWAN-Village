@@ -158,9 +158,28 @@ namespace Kingdom
                 }
             }
             Bridge(root);
-            Pavilion(root, new Vector3(0, 0, 124), 2.95f, 4);
+            Shape(root, Cube, 0x71a475, 0, -.58f, 202, 166, 1, 88);
+            Shape(root, Cube, 0xe2b078, 0, -.079f, 155, 8, .15f, 74);
+            Shape(root, Cylinder, 0x83cbb2, -6, -.065f, 132, 14, .16f, 14);
+            Shape(root, Cylinder, 0xd3956b, 6, -.065f, 166, 14, .16f, 14);
+            Shape(root, Cylinder, 0x667791, 0, -.06f, 201, 29, .16f, 29);
+            var crown = Node("Crown Court", root, new Vector3(0, .03f, 201));
+            Ring(crown, 12, Ink.Gold, .38f);
+            Ring(crown, 8, Ink.Ivory, .15f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int z = 122; z <= 146; z += 6) Tree(root, side * 15, z, z % 4 == 0);
+                for (int z = 150; z <= 186; z += 6)
+                {
+                    Shape(root, Sphere, z % 4 == 0 ? 0xaf664b : 0xd78953, side * 22, -3, z, 18, Random.Range(18, 36), 13);
+                    Lantern(root, side * 12, 2, z);
+                    Shape(root, Cylinder, Wood, side * 12, .8f, z, .21f, 1.6f, .21f);
+                }
+                Pavilion(root, new Vector3(side * 19, 0, 199), 1.6f, 3);
+            }
+            Pavilion(root, new Vector3(0, 0, 229), 2.95f, 4);
             Pavilion(root, new Vector3(0, 0, -27), 1.9f, 2);
-            for (int i = -2; i <= 2; i++) Shape(root, Sphere, 0x598477, i * 19, -5, 141, 36, 40, 33);
+            for (int i = -2; i <= 2; i++) Shape(root, Sphere, 0x598477, i * 19, -5, 250, 36, 40, 33);
             Random.state = state;
             return root;
         }

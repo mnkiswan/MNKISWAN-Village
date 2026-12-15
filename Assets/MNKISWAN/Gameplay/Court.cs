@@ -29,7 +29,7 @@ namespace Kingdom
         Figure mnki, swan;
         Camera eye;
         AudioSource music;
-        Transform circle;
+        Transform circle, wardRing;
         float yaw, clock, send, paired, lastLog;
         int queued, phase = -1;
         bool menu, demo, logged; Cinema cinema; bool prologue;
@@ -39,12 +39,20 @@ namespace Kingdom
         {
             foreach (var c in FindObjectsByType<Camera>()) c.enabled = false;
             foreach (var a in FindObjectsByType<AudioListener>()) a.enabled = false;
-            cinema = gameObject.AddComponent<Cinema>(); eye = Grove.Build(true); BuildVillage();
+            cinema = gameObject.AddComponent<Cinema>();
+            // Match the simulation cadence to the network tick.
+            Time.fixedDeltaTime = 1f / 30f;
+            eye = Grove.Build(true);
+            BuildVillage();
             eye.transform.position = new Vector3(0, 5, -14);
             eye.transform.LookAt(Vector3.up);
             music = gameObject.AddComponent<AudioSource>(); music.volume = .34f;
             mnki = new Figure("MNKI", Defense.Start, 0);
             swan = new Figure("SWAN", Defense.Start + new Vector3(2, 2.4f, 0), 1);
+            wardRing = Grove.Node("King's ward", transform, Vector3.zero);
+            Grove.Ring(wardRing, 1.45f, Mint, .12f);
+            Grove.Ring(wardRing, 1.65f, Gold, .05f);
+            wardRing.gameObject.SetActive(false);
             circle = Grove.Node("Ability", transform, Vector3.zero);
             Grove.Ring(circle, 1, Mint, .045f); circle.gameObject.SetActive(false);
             for (int i = 0; i < 5; i++)
@@ -68,7 +76,7 @@ namespace Kingdom
         {
             clock += Time.deltaTime;
             if (cinema.Busy) return;
-            if (!prologue && King && Swan && King.Phase.Value == 0 && !King.Ready.Value && !Swan.Ready.Value && !Title.Flag("-kingDemo"))
+            if (Application.platform != RuntimePlatform.WebGLPlayer && !prologue && King && Swan && King.Phase.Value == 0 && !King.Ready.Value && !Swan.Ready.Value && !Title.Flag("-kingDemo"))
             {
                 prologue = true; cinema.Play(1); return;
             }
@@ -87,7 +95,7 @@ namespace Kingdom
                 phase = King.Phase.Value;
                 Debug.Log($"KINGDOM phase={phase} role={local.name} objectives={King.Defeated.Value}");
                 if (phase >= 3) { finale = Defense.Flat(King.Position.Value); circle.gameObject.SetActive(false); }
-                if (phase == 3) { ShowPetals(); if (!Title.Flag("-kingDemo")) Invoke(nameof(Ending), 6.3f); }
+                if (phase == 3) { ShowPetals(); if (Application.platform != RuntimePlatform.WebGLPlayer && !Title.Flag("-kingDemo")) Invoke(nameof(Ending), 6.3f); }
                 if (phase == 1 && !music.isPlaying || phase >= 3)
                 {
                     music.Stop(); music.loop = phase == 1;
@@ -102,11 +110,13 @@ namespace Kingdom
             move = Quaternion.Euler(0, yaw, 0) * move;
             if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.Q)) queued |= 2;
             if (Input.GetKeyDown(air ? KeyCode.E : KeyCode.Space)) queued |= 8; if (!air && Input.GetKeyDown(KeyCode.E)) queued |= 4;
+            if (Input.GetKeyDown(KeyCode.R)) queued |= 16;
+            if (Input.GetKeyDown(KeyCode.G)) queued |= air ? 4 : 32;
             if (Input.GetMouseButton(0) || Input.GetKey(KeyCode.F)) queued |= 1;
             if (demo) DemoInput(ref move);
-            if (Time.time >= send || (queued & 14) != 0)
+            if (Time.time >= send || (queued & 62) != 0)
             {
-                if (!menu && (queued & 14) != 0) local.SkillRpc(queued);
+                if (!menu && (queued & 62) != 0) local.SkillRpc(queued);
                 local.SteerRpc(menu ? Vector3.zero : move, menu ? 0 : queued);
                 send = Time.time + .04f; queued = 0;
             }
@@ -186,6 +196,8 @@ namespace Kingdom
         {
             if (!eye || !local || !King) return;
             Present(King, mnki); Present(Swan, swan);
+            wardRing.gameObject.SetActive(phase < 3 && King.WardUntil.Value > King.TimeInBattle.Value);
+            wardRing.position = mnki.Root.position + Vector3.up * (.2f + .12f * Mathf.Sin(clock * 5));
             for (int i = 0; i < King.Units.Count; i++)
             {
                 var u = King.Units[i];
@@ -239,8 +251,8 @@ namespace Kingdom
                 Box(mid - 395, 530, 790, 169);
                 Text(mid - 375, 540, 370, "MNKI    /    " + (King.Ready.Value ? "READY" : "GROUND"), 20, Gold, true);
                 Text(mid + 10, 540, 370, "SWAN    /    " + (Swan && Swan.Ready.Value ? "READY" : "AIR"), 20, Mint, true);
-                Text(mid - 375, 579, 370, "Fight up close and lead your squad.", 17);
-                Text(mid + 10, 579, 370, "Mark threats and heal the defenders.", 17);
+                Text(mid - 375, 579, 370, "Time your parry, then strike back.", 17);
+                Text(mid + 10, 579, 370, "Mark threats, shield MNKI and lead.", 17);
                 if (!local.Ready.Value)
                 {
                     if (Button(mid - 172, 625, 344, air ? "Ready as SWAN" : "Ready as MNKI", true)) local.ReadyRpc();
@@ -265,7 +277,7 @@ namespace Kingdom
             var bearing = Defense.Toward(position, waypoint);
             float angle = Mathf.DeltaAngle(yaw, Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg);
             string turn = Mathf.Abs(angle) < 35 ? "Ahead" : Mathf.Abs(angle) > 140 ? "Behind" : angle > 0 ? "Right" : "Left";
-            Text(mid - 205, 28, 410, $"{King.Sector.Value + 1}  /  4    {Defense.Names[King.Sector.Value]}", 22, Gold, true, true);
+            Text(mid - 205, 28, 410, $"{King.Sector.Value + 1}  /  {Defense.Names.Length}    {Defense.Names[King.Sector.Value]}", 22, Gold, true, true);
             string status = phase == 2 ? $"Hold together   {King.Progress.Value:P0}" : $"{King.Units.Count - 4 - King.Defeated.Value} remaining";
             Text(mid - 205, 66, 410, $"{status}     /     {turn}  {Defense.Range(position, waypoint):F0} m", 17, Ivory, false, true);
             for (int i = 0; i < Mathf.Min(units.Count, King.Units.Count); i++)
@@ -281,10 +293,19 @@ namespace Kingdom
                 var p = eye.WorldToViewportPoint(units[i].Root.position + Vector3.up * units[i].Height);
                 if (p.z <= 0 || p.z > 30) continue;
                 float x = p.x * Width - 25, y = (1 - p.y) * 720;
-                if (y < 140 || y > 613) continue;
+                if (y < 140 || y > 574) continue;
                 Box(x, y, 50, 6); Box(x, y, 50 * health, 6, i < 4 ? Mint : u.Mark > 0 ? Gold : 0xe45343);
             }
-            Box(mid - 410, 619, 820, 83);
+            Box(mid - 410, 580, 820, 122);
+            float now = King.TimeInBattle.Value;
+            float ward = King.WardUntil.Value - now;
+            float recharge = Swan.WardReady.Value - now;
+            string escort = King.Command.Value == 0 ? "MNKI" : "SWAN";
+            string defense = ward > 0 ? $"Shield active   {ward:F1}s" : recharge > 0 ? $"Shield   {recharge:F1}s" : "Shield ready";
+            string stance = King.RiposteUntil.Value > now ? "F   RIPOSTE" : King.GuardUntil.Value > now ? "PARRY" : "R   Parry     /     G   Heavy";
+            Box(mid - 382, 599, 140, 7, 0x426858);
+            Box(mid - 382, 599, King.Stamina.Value * 1.4f, 7, King.Stamina.Value < 22 ? 0xff7040 : Mint);
+            Text(mid - 227, 587, 615, air ? $"MNKI stamina      /      R   {defense}      /      G   Escort  {escort}" : $"Stamina      /      {stance}      /      {defense}", 17, Mint, false, true);
             string cd = local.Cooldown.Value > .1f ? $"  {local.Cooldown.Value:F1}s" : "";
             Text(mid - 400, 625, 800, air ? "F   Mark + ray     /     Q   Healing pulse" + cd + "     /     Space • Ctrl   Fly" : "F   Combo     /     Shift   Dodge" + cd + "     /     E   Escort  " + (King.Command.Value == 0 ? "MNKI" : "SWAN"), 19, Gold, false, true);
             float left = local.SpecialReady.Value - King.TimeInBattle.Value;

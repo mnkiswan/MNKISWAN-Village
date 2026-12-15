@@ -2,15 +2,21 @@
 
 *For the Kingdom We Lost. For the People We Love.*
 
-A two-player Windows adventure. The host plays MNKI, the Monkey King. The joining player plays SWAN, the Swan Princess. A role belongs to one connection for the entire session.
+A two-player browser and Windows adventure. The host plays MNKI, the Monkey King. The joining player plays SWAN, the Swan Princess. A role belongs to one connection for the entire session.
 
-## Village edition
+## Browser edition
+
+Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) in a desktop browser on each computer. Keep both tabs in the foreground. One player selects **Host as MNKI**. When the village loads, the second selects **Join as SWAN**. Both select Ready or press Enter. Unity Authentication signs players in anonymously. Unity Relay carries gameplay traffic.
+
+Open parties accept any matching player. For a guaranteed pairing, choose **Private party** on both devices, host and share the displayed code. Use the same edition and version on both devices. If the host leaves, the match ends. Browser play skips the desktop films and LAN options.
+
+## Windows edition
 
 Start **MNKISWAN.exe** for the opening and main menu. Use **Cinematics** to choose any film. The two-player launchers go directly to the village prologue. The ready screen waits for both players. After victory, the stage-clear film plays. Space, Escape and the Skip button dismiss a film locally. **Watch Cinematics.cmd** plays all five unique movies in order. Some supplied films show illustrative game interfaces and counters. These are prerecorded and cannot accept input.
 
 ## Play together
 
-1. Extract the entire Windows ZIP on both computers. Keep the executable beside its data and runtime folders. Open MNKISWAN.exe and choose **Play Together**.
+1. Extract the entire Windows ZIP on both computers. Keep the executable beside its data and runtime folders. Open MNKISWAN.exe and choose **Private party / LAN** in a new build or **Play Together** in the original release.
 2. **Direct IP** works on a local network. MNKI selects **Host Game**. SWAN enters the host computer's local IPv4 address, then selects **Join Game**. Allow the application on your private network if Windows prompts you. The game uses UDP 7777.
 3. **Online session** uses Unity Authentication, Multiplayer Services and Relay. Once signed in, the host creates a private game. The second player enters its session code under **Online session**. Both computers need Internet access.
 4. In the village, both players confirm their assigned role with **Ready** or Enter. Both must be ready before the first wave can move.
@@ -20,9 +26,9 @@ Start **MNKISWAN.exe** for the opening and main menu. Use **Cinematics** to choo
 
 ## The village route
 
-Follow the road north through Orchard Lane, Lantern Market and Lotus Bridge to the Crown Guard in Blossom Square. Hooded skeletons rush the patrol while violet raiders attack from a distance. Follow the direction and distance at the top of the screen. Right-drag to turn the camera. Defeat each group, then bring both heroes inside the glowing rings for 2.5 seconds to secure the checkpoint and recover 25 health. SWAN can hover above it. If either hero falls, the party loses.
+Follow the road north through Orchard Lane, Lantern Market and Lotus Bridge to Blossom Square. Continue to Jade Gardens on the left, Sunset Pass on the right and the Crown Guard at Crown Citadel. Hooded skeletons rush the patrol while violet raiders attack from a distance. Follow the direction and distance at the top of the screen. Right-drag to turn the camera. Defeat each group, then bring both heroes inside the glowing rings for 2.5 seconds to secure the checkpoint and recover 25 health. SWAN can hover above it. If either hero falls, the party loses.
 
-SWAN marks enemies in gold. Unmarked enemies survive at one health. MNKI cleaves nearby enemies. A tank, rogue, archer and mage support the team. The mage can heal an injured hero. The allies have green health bars and stay down if defeated. Keep them inside SWAN's healing pulse. Move out of the red circles before impact. SWAN can fly above ranged attacks. The boss hits airborne targets and calls reinforcements at half health.
+SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort target. Unmarked enemies survive at one health. MNKI cleaves nearby enemies. A tank, rogue, archer and mage support the team. The mage can heal an injured hero. The allies have green health bars and stay down if defeated. Keep them inside SWAN's healing pulse. Move out of the red circles before impact. SWAN can fly above ranged attacks. The boss hits airborne targets and calls reinforcements at half health.
 
 | Input | MNKI • Freedom | SWAN • Strategy |
 | --- | --- | --- |
@@ -30,9 +36,13 @@ SWAN marks enemies in gold. Unmarked enemies survive at one health. MNKI cleaves
 | Hold right mouse and drag | Orbit | Orbit |
 | Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Mark nearby enemies and damage exposed targets with a golden ray |
 | Left Shift or Q | Dodge in the movement direction | Pulse to heal allies, mark threats |
+| R | Parry for 0.32 seconds. Time it just before impact, then use F within 1.6 seconds for a riposte | Protect MNKI from damage for 4 seconds anywhere on the map. Recharges in 13 seconds |
+| G | Wind up a heavy sweep for 0.46 seconds | Switch the squad between escorting MNKI and SWAN |
 | E | Order the squad to escort MNKI or SWAN | Sunburst marks and damages enemies within 6 m of the target every 7 seconds |
 | Space / Left Ctrl | Space leaps at an enemy within 10 m and strikes on landing every 4 seconds | Ascend / descend. Release to hover |
 | Esc | Resume or leave | Resume or leave |
+
+MNKI has 100 stamina. Light strikes cost 9, parries 12, dodges 22, leaps 25 and heavy sweeps 30. A successful parry restores 25. Stop spending stamina for 0.65 seconds to recover 27 per second. A heavy sweep slows movement and commits MNKI until the strike lands. Dodge through the red markers or parry just before impact.
 
 The menu leaves the simulation running. If SWAN disconnects, the host waits for a partner to join and ready again. The host owns the encounter. Leaving as host ends that session.
 
@@ -46,9 +56,19 @@ For Windows x64, retain the enabled scenes and Startup as scene zero. From the p
 & 'D:\Installed\Unity\6000.7.0f1\Editor\Unity.exe' -batchmode -quit -projectPath $PWD.Path -buildTarget Win64 -buildWindows64Player Builds/Village/MNKISWAN.exe -logFile Logs/KingdomBuild.log
 ```
 
+## Browser build
+
+Install WebGL support for the same Unity editor. Run the following in PowerShell with the editor closed.
+
+```powershell
+& 'D:\Installed\Unity\6000.7.0f1\Editor\Unity.exe' -batchmode -quit -projectPath $PWD.Path -buildTarget WebGL -executeMethod VillagePages.Build -logFile Logs/pages.log
+```
+
+Serve `Builds/Village` over HTTP for testing. The Pages branch contains `index.html`, `Build/`, `StreamingAssets/UnityServicesProjectConfiguration.json`, license notices and `.nojekyll`. The browser does not need the Windows films in StreamingAssets. The template caps rendering resolution and uses Unity's gzip fallback on static hosting.
+
 ## Editing the battle
 
-The village is built at runtime from Assets/MNKISWAN. Village.cs places the streets and landmarks. Defense.cs defines the four encounters, enemy stats and playable bounds. Hood.cs and ArmyView.cs create and animate the patrol, raiders and Crown Guard. Hero.cs replicates battle state through Netcode for GameObjects. Audio contains the new music and effects. Cinema.cs plays the supplied films from Assets/StreamingAssets/Kingdom. The project retains the underlying Unity sample networking and service code under its original namespace. The sample dungeon, character models, effects and soundtrack have been removed.
+The village is built at runtime from Assets/MNKISWAN. Village.cs places the streets and landmarks. Defense.cs defines the seven encounters, enemy stats and playable bounds. Hood.cs and ArmyView.cs create and animate the patrol, raiders and Crown Guard. Hero.cs replicates battle state through Netcode for GameObjects. Audio contains the new music and effects. Cinema.cs plays the supplied films from Assets/StreamingAssets/Kingdom. The project retains the underlying Unity sample networking and service code under its original namespace. The sample dungeon, character models, effects and soundtrack have been removed.
 
 ## Character art
 
@@ -65,4 +85,4 @@ Run the following from the extracted build in two PowerShell terminals. Wait unt
 .\MNKISWAN.exe -AuthProfile MKJoin -kingJoin -kingDemo -screen-fullscreen 0 -logFile client.log
 ```
 
-In the logs, look for different owner IDs, one listener per view, both heroes in the viewport, and matching phase 3 with 32 defeated enemies. Phase 4 is defeat. The Unity Test Runner suite is **Unity.BossRoom.Tests.Runtime**. Its connection fixture deliberately permits a host and two simulated clients for transport tests. The actual game and its private sessions allow only two total.
+In the logs, look for different owner IDs, one listener per view, both heroes in the viewport, and matching phase 3 with 58 defeated enemies in a new build (32 in the original release). Phase 4 is defeat. The Unity Test Runner suite is **Unity.BossRoom.Tests.Runtime**. Its connection fixture deliberately permits a host and two simulated clients for transport tests. The actual game and its private sessions allow only two total.
