@@ -116,13 +116,15 @@ namespace Kingdom
             if (Input.GetKeyDown(air ? KeyCode.E : KeyCode.Space)) queued |= 8; if (!air && Input.GetKeyDown(KeyCode.E)) queued |= 4;
             if (Input.GetKeyDown(KeyCode.R)) queued |= 16;
             if (Input.GetKeyDown(KeyCode.G)) queued |= air ? 4 : 32;
+            if (Input.GetKeyDown(KeyCode.V)) queued |= 128;
+            if (Input.GetKeyDown(KeyCode.X)) queued |= 256;
             if (Input.GetKeyDown(KeyCode.C)) queued |= 64;
             if ((!TouchMode && Input.GetMouseButton(0)) || Input.GetKey(KeyCode.F)) queued |= 1;
             if (TouchMode && !menu) TouchInput(ref move, air);
             if (demo) DemoInput(ref move);
-            if (Time.time >= send || (queued & 126) != 0)
+            if (Time.time >= send || (queued & 510) != 0)
             {
-                if (!menu && (queued & 126) != 0) local.SkillRpc(queued);
+                if (!menu && (queued & 510) != 0) local.SkillRpc(queued);
                 local.SteerRpc(menu ? Vector3.zero : move, menu ? 0 : queued);
                 send = Time.time + .04f; queued = 0;
             }
@@ -170,6 +172,16 @@ namespace Kingdom
             if (h.Action.Value == f.action) return;
             f.action = h.Action.Value;
             int kind = f.action % 10;
+            if (kind==9)
+            {
+                Spell.Cast(h.Position.Value,h.Focus.Value,h.Flying,true);
+                if (!h.Flying)
+                {
+                    Spell.Cast(Swan.Position.Value,King.Position.Value,true,false);
+                    ArmyView.Fx(4,h.Focus.Value+Vector3.up,.75f,3);
+                    music.PlayOneShot(bondSound);
+                }
+            }
             if (kind == 1 || kind == 4 || kind == 5 || kind == 6)
             {
                 if (!h.Flying) facingUntil = clock + .36f;
@@ -276,7 +288,7 @@ namespace Kingdom
             bool selected = local.ReplayVote.Value == choice;
             var other = local.Flying ? King : Swan;
             bool partner = other && other.ReplayVote.Value == choice;
-            if (Button(x, y, 322, selected ? "Voted  /  Cancel" : partner ? "Accept " + label : label, partner || selected, TouchMode ? 76 : 48))
+            if (Button(x, y, 322, selected ? "Voted  /  Cancel" : partner ? "Accept " + label : label, partner || selected || choice==3, TouchMode ? 76 : 48))
                 local.ReplayRpc(selected ? 0 : choice, King.Round.Value);
         }
 
@@ -289,7 +301,7 @@ namespace Kingdom
             float mid = Width / 2;
             if (menu || !local || !King)
             {
-                Box(mid - 187, TouchMode ? 208 : 258, 374, TouchMode ? 368 : 278);
+                Panel(mid - 187, TouchMode ? 208 : 258, 374, TouchMode ? 368 : 278);
                 Text(mid - 160, TouchMode ? 226 : 280, 320, menu ? "Party menu" : "Connecting...", 24, Gold, true, true);
                 if (menu && Button(mid - 155, TouchMode ? 287 : 338, 310, "Resume", true, TouchMode ? 76 : 48)) menu = false;
                 if (Both && phase > 0) ReplayButton(mid - 161, TouchMode ? 377 : 397, 2, "Restart game");
@@ -298,15 +310,19 @@ namespace Kingdom
             }
             if (phase >= 3)
             {
-                Box(mid - 332, 30, 664, 106);
+                Panel(mid - 332, 25, 664, 112);
+                Icon(phase==3?15:13,mid-272,79,66);
+                Icon(phase==3?15:13,mid+272,79,66);
                 Text(mid - 320, 38, 640, phase == 3 ? "Village reclaimed" : "Party defeated", 34, Gold, true, true);
                 Text(mid - 320, 95, 640, phase == 3 ? "SWAN    “We can go home.”      MNKI    “I was home with you.”" : "Regroup and try again together.", 18, Ivory, false, true);
-                Box(mid - 350, TouchMode ? 476 : 527, 700, TouchMode ? 225 : 170);
+                Panel(mid - 350, TouchMode ? 476 : 527, 700, TouchMode ? 225 : 170);
                 Text(mid-340,TouchMode ? 482 : 534,680, Both ? "Choose together to keep your party" : "Waiting for your partner", 19, Ivory, false, true);
                 if (Both)
                 {
                     if (phase == 4) ReplayButton(mid - 331, TouchMode ? 521 : 573, 1, "Retry area");
-                    ReplayButton(mid + (phase == 4 ? 9 : -161), TouchMode ? 521 : 573, 2, "Restart game");
+                    else ReplayButton(mid - 331, TouchMode ? 521 : 573, 3,
+                        "Challenge " + Mathf.Min(10,King.Tier.Value+1));
+                    ReplayButton(mid + 9, TouchMode ? 521 : 573, 2, "Restart game");
                 }
                 if (Button(mid - 161, TouchMode ? 611 : 633, 322, "Return to menu", false, TouchMode ? 76 : 48)) Leave();
                 return;
@@ -319,14 +335,16 @@ namespace Kingdom
             }
             if (!Both || phase == 0)
             {
-                Box(mid - 330, 22, 660, 86);
+                Panel(mid - 330, 22, 660, 86);
                 Text(mid - 320, 28, 640, "MNKISWAN   /   " + (Swan ? "Party assembled" : "Waiting for SWAN"), 23, Gold, true, true);
                 Text(mid - 320, 69, 640, string.IsNullOrEmpty(Title.Invite) ? "Preparing your session" : Title.Invite + (TouchMode ? "" : "      •      ESC   Leave"), 16, Ivory, false, true);
-                Box(mid - 395, 530, 790, 169);
-                Text(mid - 375, 540, 370, "MNKI    /    " + (King.Ready.Value ? "READY" : "GROUND"), 20, Gold, true);
-                Text(mid + 10, 540, 370, "SWAN    /    " + (Swan && Swan.Ready.Value ? "READY" : "AIR"), 20, Mint, true);
-                Text(mid - 375, 579, 370, "Call a pair for 25 mana. Strike marked foes.", 17);
-                Text(mid + 10, 579, 370, "Mark foes. Share mana near MNKI.", 17);
+                Panel(mid - 411, 520, 822, 192);
+                Portrait(false,mid-377,543,60);
+                Portrait(true,mid+16,543,60);
+                Text(mid - 302, 540, 295, "MNKI    /    " + (King.Ready.Value ? "READY" : "GROUND"), 20, Gold, true);
+                Text(mid + 91, 540, 295, "SWAN    /    " + (Swan && Swan.Ready.Value ? "READY" : "AIR"), 20, Mint, true);
+                Text(mid - 302, 578, 295, "Summon allies. Strike marked foes.", 17);
+                Text(mid + 91, 578, 295, "Mark foes. Share mana with MNKI.", 17);
                 if (!local.Ready.Value)
                 {
                     if (Button(mid - 172, 625, 344, air ? "Ready as SWAN" : "Ready as MNKI", true, TouchMode ? 76 : 48)) local.ReadyRpc();
@@ -335,19 +353,20 @@ namespace Kingdom
                 return;
             }
             if (Event.current.type != EventType.Repaint && King.ReplayVote.Value!=2 && Swan.ReplayVote.Value!=2) return;
-            Box(20, 20, 226, 94);
-            Text(35, 27, 195, (air ? "SWAN" : "MNKI") + "   /   " + local.Health.Value, 22, Gold, true);
-            Box(35, 68, 194, 8, 0x426858); Box(35, 68, 1.94f * local.Health.Value, 8, 0xff8489);
-            Text(35, 79, 200, $"Stamina   {(int)King.Stamina.Value}", TouchMode ? 20 : 17, Mint);
-            Box(35, 104, 194, 6, 0x3f4868);
-            Box(35, 104, King.Stamina.Value*1.94f, 6, Mint);
-            Hero partner = air ? King : Swan;
-            Box(Width - 246, 20, 226, 87);
-            Text(Width - 231, 27, 195, (air ? "MNKI" : "SWAN") + "   /   " + partner.Health.Value, 22, Ivory, true);
-            Box(Width - 231, 68, 194, 8, 0x426858);
-            Box(Width - 231, 68, 1.94f * partner.Health.Value, 8, 0xff8489);
-            Text(Width - 231, 78, 195, "Partner    /    " + Mathf.RoundToInt(Defense.Range(partner.Position.Value, local.Position.Value)) + " m", TouchMode ? 20 : 17);
-            Box(mid - 218, 20, 436, 84);
+            Hero partner=air?King:Swan;
+            Panel(8,10,282,164);
+            Panel(Width-290,10,282,164);
+            Portrait(air,34,28,62);
+            Portrait(!air,Width-96,28,62);
+            Text(109,23,156,(air?"SWAN":"MNKI")+"   "+local.Health.Value,21,Gold,true,true);
+            Text(Width-265,23,156,(air?"MNKI":"SWAN")+"   "+partner.Health.Value,21,Ivory,true,true);
+            Gauge(110,61,154,17,local.Health.Value,0xf33e51);
+            Gauge(Width-264,61,154,17,partner.Health.Value,0xf33e51);
+            Text(34,92,135,$"Stamina  {(int)King.Stamina.Value}",TouchMode?18:16,Mint);
+            Gauge(162,101,102,12,King.Stamina.Value,0x20cc97);
+            Text(Width-264,78,154,$"{Defense.Range(partner.Position.Value,local.Position.Value):F0} m",18,Ivory,false,true);
+            float objectiveWidth=Mathf.Min(468,Width-586);
+            Panel(mid-objectiveWidth/2,10,objectiveWidth,99);
             var position = local.Position.Value;
             int nearest = Defense.Nearest(position, 300);
             if (!air && HasLock) nearest = locked;
@@ -357,6 +376,7 @@ namespace Kingdom
             string turn = Mathf.Abs(angle) < 35 ? "Ahead" : Mathf.Abs(angle) > 140 ? "Behind" : angle > 0 ? "Right" : "Left";
             Text(mid - 205, 28, 410, $"{King.Sector.Value + 1}  /  {Defense.Names.Length}    {Defense.Names[King.Sector.Value]}", 22, Gold, true, true);
             string status = phase == 2 ? $"Hold together   {King.Progress.Value:P0}" : $"{King.Units.Count - Defense.Patrol - King.Defeated.Value} remaining";
+            if (King.Tier.Value>0) status="Tier "+King.Tier.Value+"   "+(phase==2 ? $"{King.Progress.Value:P0}" : $"{King.Units.Count-Defense.Patrol-King.Defeated.Value} left");
             Text(mid - 205, 66, 410, $"{status}     /     {turn}  {Defense.Range(position, waypoint):F0} m", TouchMode ? 20 : 17, Ivory, false, true);
             for (int i = 0; i < Mathf.Min(units.Count, King.Units.Count); i++)
             {
@@ -365,18 +385,25 @@ namespace Kingdom
                 float health = (float)u.HP / Defense.MaxHP(u.Type);
                 if (u.Type == 6)
                 {
-                    Box(mid - 175, 110, 350, 27); Box(mid - 170, 132, 340 * health, 4, 0xff623e);
+                    Panel(mid - 175, 110, 350, 27); Gauge(mid-170,133,340,11,100*health,0xff623e);
                     Text(mid - 170, 109, 340, u.Impact > 0 ? "DODGE THE SLAM" : $"CROWN GUARD    {u.HP}", 15, Gold, true, true);
                 }
                 var p = eye.WorldToViewportPoint(units[i].Root.position + Vector3.up * units[i].Height);
                 if (p.z <= 0 || p.z > 30) continue;
                 float x = p.x * Width - 25, y = (1 - p.y) * 720;
                 if (!air && i == locked && p.x > 0 && p.x < 1)
-                    Sigil.Draw(7, x+25, Mathf.Clamp(y-15,TouchMode && Width<1250 && (King.TimeInBattle.Value-lineAt<4.6f || King.Health.Value<32 || Swan.Health.Value<32) ? 235 : 150,530), 30, Gold);
+                    Icon(7, x+25, Mathf.Clamp(y-15,TouchMode && Width<1250 && (King.TimeInBattle.Value-lineAt<4.6f || King.Health.Value<32 || Swan.Health.Value<32) ? 235 : 150,530), 36);
                 if (y < 145 || y > 565 || (!TouchMode || Width<1250) && King.TimeInBattle.Value-lineAt<4.6f && y<219) continue;
                 Box(x, y, 50, 6); Box(x, y, 50 * health, 6, i < Defense.Patrol ? Mint : u.Mark > 0 ? Gold : 0xe45343);
             }
             Deck(air, mid);
+            if (phase==1 && (King.DuetUntil.Value>King.TimeInBattle.Value || Swan.DuetUntil.Value>King.TimeInBattle.Value))
+            {
+                Panel(mid-174,145,348,48);
+                Text(mid-159,152,318,Defense.Range(King.Position.Value,Swan.Position.Value)>12 ? "Duet   /   Move closer" :
+                     Defense.Nearest(King.Position.Value,14)<0 ? "Duet   /   Approach enemies" :
+                     local.DuetUntil.Value>King.TimeInBattle.Value ? "Duet   /   Waiting for partner" : "Join Duet now!",19,Gold,false,true);
+            }
             if (King.ReplayVote.Value == 2 || Swan.ReplayVote.Value == 2)
                 ReplayButton(mid-161, 222, 2, "Restart game");
         }

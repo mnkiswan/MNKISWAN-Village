@@ -6,7 +6,9 @@ MNKI and SWAN are two villagers in love. Reclaim their home together, from the o
 
 On two devices, choose **Host as MNKI**, then **Join as SWAN**. Both players select Ready. Open parties connect to the first available partner. For a specific friend, use **Private party**. Play in landscape on phones.
 
-MNKI fights over the shoulder. Drag with the right mouse button to aim and press Tab or tap Lock to track an enemy. After defeat, both players can choose Retry area or Restart game. Restarting keeps the party together.
+MNKI fights over the shoulder. Drag with the right mouse button to aim and press Tab or tap Lock to track an enemy. After defeat, both players can choose Retry area or Restart game. Restarting keeps the party together. After victory choose Challenge for stronger enemies.
+
+Both tap **Duet** or press **V** within five seconds while close together for a joint spell. Use **X** to jump as MNKI or dodge as SWAN.
 
 MNKI spends mana to summon eight defenders in pairs. SWAN marks enemies, heals allies and shares mana through Bond. [See touch controls and keyboard shortcuts](MNKISWAN.md#touch-controls).
 

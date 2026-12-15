@@ -2,24 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2064%22%20fill%3D%22none%22%20stroke%3D%22%23ffbb30%22%20stroke-width%3D%226%22%20aria-hidden%3D%22true%22%3E%0A%3Cpath%20d%3D%22M60%202Q27%2034%2060%2059Q93%2034%2060%202ZM60%2059Q30%2063%2022%2016Q35%2020%2043%2029M60%2059Q90%2063%2098%2016Q85%2020%2077%2029M40%2057Q17%2058%203%2033L22%2039M80%2057Q103%2058%20117%2033L98%2039%22/%3E%0A%3C/svg%3E">
 <title>MNKISWAN • Homecoming</title>
 <style>
 * {box-sizing:border-box}
-body {margin:0;background:#081f22;color:#fff6df;font-family:system-ui,sans-serif}
+body {margin:0;background:#100e25;color:#fff6df;font-family:system-ui,sans-serif}
 canvas {touch-action:none;user-select:none;-webkit-touch-callout:none;display:block;position:fixed;left:env(safe-area-inset-left);top:env(safe-area-inset-top);
 width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
 height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));outline:none}
-main {position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#1e5350,#092529 65%,#061a1e)}
+main {position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#503056,#1c1b46 54%,#100e25)}
 main[hidden] {display:none}
-svg {width:108px;margin:0 auto 22px;color:#ffcf53}
+svg {width:108px;margin:0 auto 22px;color:#ffdb8c;filter:drop-shadow(0 0 16px #ee753899)}
 h1 {font-size:clamp(2rem,8vw,6rem);font-weight:950;letter-spacing:.035em;margin:0}
-small {color:#84e5d0;font-size:clamp(.7rem,2vw,.9rem);letter-spacing:.35em}
-progress {margin:42px auto 0;width:min(68vw,360px);height:6px;border:0;background:#325956;accent-color:#ffcf53}
-progress::-webkit-progress-bar {background:#325956}
-progress::-webkit-progress-value {background:#ffcf53}
-p {font-size:14px;line-height:1.7;color:#c0dcd4;margin:18px auto;max-width:85vw}
+small {color:#ffd798;font-size:clamp(.7rem,2vw,.9rem);letter-spacing:.35em}
+progress {margin:42px auto 0;width:min(68vw,360px);height:12px;border:1px solid #ebbd79;border-radius:10px;overflow:hidden;background:#100e25;accent-color:#ffcf53}
+progress::-webkit-progress-bar {background:#100e25}
+progress::-webkit-progress-value {background:linear-gradient(#fff1a0,#ff9b38)}
+p {font-size:14px;line-height:1.7;color:#e3dcff;margin:18px auto;max-width:85vw}
 #rotate {display:none}
 @media (orientation:portrait) {
 #rotate {display:grid;position:fixed;inset:0;z-index:10;place-content:center;text-align:center;background:#101630;color:#ffda94;font-size:21px;padding:24px}
@@ -50,6 +52,19 @@ body {overscroll-behavior:none;overflow:hidden}
 const canvas = document.querySelector('#game'), splash = document.querySelector('#splash');
 const meter = document.querySelector('#meter'), hint = document.querySelector('#hint');
 canvas.addEventListener('contextmenu', event => event.preventDefault());
+// Browsers only permit immersive mode during a user gesture. Start at the
+// first tap, even during loading. Keep the whole page for rotation prompts.
+if (matchMedia('(pointer: coarse)').matches) {
+  const root = document.documentElement;
+  const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (enter) document.addEventListener('pointerup', async () => {
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement)
+        await enter.call(root);
+      if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+    } catch { /* The safe-area canvas remains playable in normal browser mode. */ }
+  }, {once:true, capture:true});
+}
 const config = {
   arguments: matchMedia("(pointer: coarse)").matches ? ["-phone"] : [],
 #if PROGRESSIVE_ASSET_LOADING

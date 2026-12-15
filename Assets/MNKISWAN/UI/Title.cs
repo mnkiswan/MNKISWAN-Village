@@ -38,14 +38,73 @@ namespace Kingdom
         }
         public static void Text(float x, float y, float w, string text, int size = 18, int c = Ivory, bool display = false, bool center = false)
             => GUI.Label(new Rect(x, y, w, size * 1.6f), text, Style(size, c, display, center));
-        public static bool Button(float x, float y, float w, string label, bool main = false, float height = 48)
+        static Texture2D art, icons, banners;
+        public static Texture2D Mural => art ? art : (art = Resources.Load<Texture2D>("Dusk"));
+        static void Blit(Texture2D sheet, Rect screen, float x, float y, float w, float h)
         {
-            var rect = new Rect(x, y, w, height);
-            var hover = rect.Contains(Event.current.mousePosition);
-            Box(x-1, y-1, w+2, height+2, main ? Gold : 0x666585);
-            Box(x, y, w, height, hover ? Mint : main ? Gold : 0x171a39, 1);
-            Text(x, y + height/2 - (height>55?18:16), w, label, height>55?22:19, hover || main ? Teal : Ivory, true, true);
-            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            GUI.DrawTextureWithTexCoords(screen,sheet,new Rect(x,1-y-h,w,h));
+        }
+        public static void Icon(int id,float x,float y,float size,bool dim=false)
+        {
+            if (Event.current.type!=EventType.Repaint) return;
+            if (!icons) icons=Resources.Load<Texture2D>("Abilities");
+            if (dim) GUI.color=new Color(.65f,.68f,.77f,.68f);
+            Blit(icons,new Rect(x-size/2,y-size/2,size,size),id%4*.25f+.003f,id/4*.25f+.003f,.244f,.244f);
+            GUI.color=Color.white;
+        }
+        public static void Portrait(bool air,float x,float y,float size)
+        {
+            if (Event.current.type!=EventType.Repaint) return;
+            Box(x-3,y-3,size+6,size+6,0x633924,1);
+            Box(x-2,y-2,size+4,size+4,Gold,1);
+            Blit(Mural,new Rect(x,y,size,size),(air?1177f:869f)/1672,(air?109f:99f)/941,294f/1672,294f/941);
+        }
+
+        // Nine-slice the hand-painted rims independently of the panel aspect ratio.
+        static readonly float[] tops={40,370,653,956}, bottoms={334,604,899,1190};
+        public static void Panel(float x,float y,float w,float h,int row=3)
+        {
+            if (Event.current.type!=EventType.Repaint) return;
+            if (!banners) banners=Resources.Load<Texture2D>("Banners");
+            float edge=Mathf.Min(row==3?24:34,w*.135f,h*.5f);
+            float depth=Mathf.Min(row==3?14:18,h*.31f);
+            float top=tops[row]/1254, bottom=bottoms[row]/1254;
+            float dy=(bottom-top)*.24f;
+            for (int i=0;i<3;i++)
+            {
+                float sx=i==0?0:i==1?.2f:.8f, sw=i==1?.6f:.2f;
+                float dx=i==0?x:i==1?x+edge:x+w-edge, dw=i==1?w-2*edge:edge;
+                Blit(banners,new Rect(dx,y,dw,depth),sx,top,sw,dy);
+                Blit(banners,new Rect(dx,y+depth,dw,h-2*depth),sx,top+dy,sw,bottom-top-2*dy);
+                Blit(banners,new Rect(dx,y+h-depth,dw,depth),sx,bottom-dy,sw,dy);
+            }
+        }
+        public static void Gauge(float x,float y,float width,float height,float percent,int color)
+        {
+            float fill=(width-4)*Mathf.Clamp01(percent*.01f);
+            Box(x,y,width,height,0xc69454,1);
+            Box(x+1,y+1,width-2,height-2,0x090c22,1);
+            if (fill<=0) return;
+            Box(x+2,y+2,fill,height-4,color,1);
+            Box(x+2,y+2,fill,(height-4)*.34f,Ivory,.39f);
+            Box(x+2,y+height-4,fill,2,0x1a163b,.3f);
+            Box(x+fill,y+2,2,height-4,Ivory,.88f);
+        }
+        public static bool Button(float x, float y, float w, string label, bool main=false, float height=48)
+        {
+            var rect=new Rect(x,y,w,height);
+            bool hover=rect.Contains(Event.current.mousePosition) && !Title.Phone;
+            int color=main ? 0x371912 : Ivory;
+            int font=height>55?22:19;
+            if (Event.current.type==EventType.Repaint)
+            {
+                Panel(x,y,w,height,main?0:hover?2:1);
+                var style=Style(font,color,true,true);
+                float span=style.CalcSize(new GUIContent(label)).x;
+                if (span>w*.74f) font=Mathf.Max(13,Mathf.FloorToInt(font*w*.74f/span));
+                Text(x,y+height/2-font*.8f,w,label,font,color,true,true);
+            }
+            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
         }
     }
 
@@ -67,7 +126,7 @@ namespace Kingdom
             searching = !host;
             Invite = notice = "";
             busy = Time.time + 45;
-            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-2", false);
+            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-3", false);
             else sessions.QuickJoinRequest();
         }
         static bool launched;
@@ -91,7 +150,7 @@ namespace Kingdom
                 if (renderer.gameObject.scene == gameObject.scene) renderer.enabled = false;
             foreach (var light in FindObjectsByType<Light>())
                 if (light.gameObject.scene == gameObject.scene) light.enabled = false;
-            mural = Resources.Load<Texture2D>("Homecoming");
+            mural = Mural;
             shade = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int i = 0; i < 128; i++)
                 shade.SetPixel(i, 0, new Color(.015f, .02f, .07f, .78f * (1 - Mathf.Pow(i/127f, 3))));
@@ -162,7 +221,8 @@ namespace Kingdom
                 sessions.ConnectionFailed = false;
             }
             Begin(); if (cinema && cinema.Busy) { cinema.Draw(); return; }
-            GUI.DrawTexture(new Rect(0, 0, Width, 720), mural, ScaleMode.ScaleAndCrop);
+            float artHeight=Mathf.Max(720,Width*941/1672);
+            GUI.DrawTexture(new Rect(0, -(artHeight-720)*.24f, Width, artHeight), mural);
             float x = Mathf.Max(32, Width * .065f);
             GUI.DrawTexture(new Rect(0, 0, x + 485, 720), shade);
             for (int i = 0; i < 25; i++)
@@ -171,11 +231,12 @@ namespace Kingdom
                 Box((i * 217 + Mathf.Sin(i + t * .07f) * 18 + Width) % Width, 720 - (i * 73 + t) % 720,
                     3, 3, Gold, .52f + .36f * Mathf.Sin(t * .16f));
             }
-            if (page != 0) Box(x-18, 294, 388, Phone ? 406 : 355, Teal, .9f);
+            if (page != 0) Panel(x-30, 289, 412, Phone ? 424 : 373);
             Box(x, 80, 102, 2, Gold); Box(x+250, 80, 102, 2, Gold);
-            Sigil.Draw(6, x+176, 79, 62, Gold);
+            Icon(15,x+176,72,96);
+            Text(x-10, 112, 372, "MNKISWAN", 51, 0x8e4524, true, true);
             Text(x-10, 108, 372, "MNKISWAN", 51, Ivory, true, true);
-            Text(x-8, 184, 368, "H O M E C O M I N G", 21, Gold, true, true);
+            Text(x-8, 186, 368, "H O M E C O M I N G", 21, Gold, true, true);
             Text(x-16, 235, 384, "They took our village while we slept.", 20, Ivory, false, true);
             Text(x-16, 265, 384, "Tonight, we take it back together.", 20, Ivory, false, true);
             if (busy > Time.time)
@@ -206,7 +267,7 @@ namespace Kingdom
                     "Use Bond within 12 m to restore 30 mana",
                     "and boost your squad for six seconds.",
                     "Clear each area. Stand in the rings together.",
-                    Phone ? "Hold Attack and drag to aim. Tap Lock to track." : "Move with WASD or the stick. Drag to orbit."
+                    Phone ? "Tap Duet together. Stay within 12 m." : "X jump or dodge. Both press V for Duet."
                 };
                 for (int i = 0; i < lines.Length; i++) Text(x, 306 + i*31, 358, lines[i], 17, i == 1 || i == 3 ? Gold : Ivory);
                 if (Button(x, 573, 352, "Back", false, Phone ? 72 : 48)) page = 0;

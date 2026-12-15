@@ -24,6 +24,9 @@ namespace Kingdom
         internal float RecoverAt, HeavyAt, ParryReady;
         public readonly NetworkVariable<int> Round = new();
         public readonly NetworkVariable<int> ReplayVote = new();
+        public readonly NetworkVariable<int> Tier = new();
+        public readonly NetworkVariable<float> DuetUntil = new(), DuetReady = new(), MobilityReady = new();
+        internal float JumpUntil;
         internal int LockedEnemy = -1;
         internal int Combo;
         internal float LeapUntil;
@@ -64,7 +67,7 @@ namespace Kingdom
         public void ReplayRpc(int choice, int round)
         {
             if (!King || !Swan || round != King.Round.Value || King.Phase.Value == 0) return;
-            if (choice < 0 || choice > 2 || (choice == 1 && King.Phase.Value != 4)) return;
+            if (choice < 0 || choice > 3 || (choice == 3 && King.Phase.Value != 3) || (choice == 1 && King.Phase.Value != 4)) return;
             ReplayVote.Value = choice;
         }
 
@@ -82,7 +85,7 @@ namespace Kingdom
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void SkillRpc(int buttons)
         {
-            Pending |= buttons & 126;
+            Pending |= buttons & 510;
             LastInput = Time.time;
         }
 

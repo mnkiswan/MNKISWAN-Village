@@ -6,7 +6,7 @@ MNKI and SWAN are two villagers in love. They return to free their neighbors fro
 
 ## Browser edition
 
-Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) on two devices with WebGL 2 enabled. Turn phones sideways. Keep both tabs in the foreground. One player selects **Host as MNKI**. When the village loads, the second selects **Join as SWAN**. Both select Ready or press Enter. Unity Authentication signs players in anonymously. Unity Relay carries gameplay traffic.
+Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) on two devices with WebGL 2 enabled. Turn phones sideways. The first tap requests fullscreen and landscape on supported mobile browsers. If the browser declines, use the landscape browser view. Keep both tabs in the foreground. One player selects **Host as MNKI**. When the village loads, the second selects **Join as SWAN**. Both select Ready or press Enter. Unity Authentication signs players in anonymously. Unity Relay carries gameplay traffic.
 
 Open parties accept any matching player. For a guaranteed pairing, choose **Private party** on both devices, host and share the displayed code. Use the same edition and version on both devices. If the host leaves, the match ends. Browser play skips the desktop films and LAN options.
 
@@ -14,9 +14,17 @@ Open parties accept any matching player. For a guaranteed pairing, choose **Priv
 
 Both players should refresh after an update. After defeat, choose **Retry area** to replay the current area or **Restart game** to return to the orchard. You can also restart after victory or from the menu during combat. Both players must agree on the same option. Select your vote again to cancel. A replay keeps the same session and roles.
 
+After victory both players can choose **Challenge** to start the next tier with the same party. Each tier adds 25% of base enemy health, 3.5% of base speed and 2 damage per hit. The limit is tier 10. Retry preserves the tier. Restart returns to normal difficulty.
+
 ### Touch controls
 
 Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Slide that thumb to turn the camera while you keep attacking. A highlighted button shows which action you are holding. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Lock** as MNKI to face a nearby enemy while strafing. When that enemy falls, MNKI can lock onto another enemy within 10 m. Tap **Unlock** to return to free aim. Tap **Menu** to restart or leave. If a phone runs low on memory, close other tabs before loading.
+
+### Duet and movement
+
+Stay within 12 m of your partner and keep an enemy within 14 m of MNKI. Both players tap **Duet** or press **V** within five seconds. SWAN and MNKI mark enemies within 7 m of the target and deal 90 damage, restore 20 health to each other and share a 26-second cooldown. SWAN’s third consecutive Mark also triggers a smaller area burst.
+
+Tap **Jump** as MNKI to clear a ground hit near the top of your jump. Tap **Dodge** as SWAN to dash in your movement direction. Both moves use **X** on the keyboard.
 
 ### The sword and the bond
 
@@ -48,6 +56,8 @@ SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort
 | --- | --- | --- |
 | WASD | Run relative to the camera | Glide relative to the camera |
 | Hold right mouse and drag | Turn and tilt the shoulder camera | Orbit |
+| V | Request or confirm Duet | Request or confirm Duet |
+| X | Jump for 12 stamina | Wing dodge |
 | Tab or middle click | Toggle enemy lock within 20 m | - |
 | Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Mark nearby enemies and damage exposed targets with a golden ray |
 | Left Shift or Q | Dodge in the movement direction | Pulse to heal allies, mark threats |

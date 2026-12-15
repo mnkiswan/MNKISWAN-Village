@@ -4,38 +4,6 @@ using static Kingdom.Hero;
 
 namespace Kingdom
 {
-    // Small monochrome glyphs drawn at the HUD scale. No font-dependent symbols.
-    internal static class Sigil
-    {
-        static readonly Vector2[][] Paths = {
-            new Vector2[]{new(-7,7),new(5,-6),new(9,-8),new(7,-3),new(-4,6),new(-7,7),new(-4,4),new(-8,0),new(0,8)},
-            new Vector2[]{new(-9,-6),new(-2,0),new(-9,6),new(-5,6),new(2,0),new(-5,-6),new(-9,-6)},
-            new Vector2[]{new(0,-9),new(8,-6),new(7,2),new(0,9),new(-7,2),new(-8,-6),new(0,-9),new(0,4)},
-            new Vector2[]{new(-9,6),new(0,-5),new(9,6),new(0,1),new(-9,6)},
-            new Vector2[]{new(0,8),new(0,-8),new(9,-4),new(0,0)},
-            new Vector2[]{new(-8,1),new(-4,-7),new(0,1),new(4,-7),new(8,1),new(0,8),new(-8,1)},
-            new Vector2[]{new(0,8),new(-9,2),new(-10,-5),new(-3,-1),new(0,8),new(3,-1),new(10,-5),new(9,2),new(0,8),new(-3,-1),new(0,-9),new(3,-1),new(0,8)},
-            new Vector2[]{new(-9,0),new(0,-7),new(9,0),new(0,7),new(-9,0),new(0,0),new(0,-3),new(3,0),new(0,3),new(-3,0)},
-            new Vector2[]{new(-3,-8),new(3,-8),new(3,-3),new(8,-3),new(8,3),new(3,3),new(3,8),new(-3,8),new(-3,3),new(-8,3),new(-8,-3),new(-3,-3),new(-3,-8)},
-            new Vector2[]{new(-8,-5),new(0,5),new(8,-5),new(0,0),new(-8,-5)}
-        };
-        public static void Draw(int id, float x, float y, float size, int tint)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            var saved = GUI.matrix;
-            var points = Paths[id];
-            for (int i = 1; i < points.Length; i++)
-            {
-                var a = points[i-1];
-                var d = points[i] - a;
-                GUI.matrix = saved * Matrix4x4.TRS(new Vector3(x+a.x*size/20, y+a.y*size/20, 0),
-                    Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg),Vector3.one);
-                Box(-1,-1.45f,d.magnitude*size/20+2,2.9f,tint,1);
-            }
-            GUI.matrix = saved;
-        }
-    }
-
     public sealed partial class Court
     {
         static readonly string[] GroundSkills = {"Attack","Dodge","Parry","Leap","Escort","Heavy","Summon"};
@@ -43,8 +11,8 @@ namespace Kingdom
         static readonly string[] GroundKeys = {"F","Q","R","Space","E","G","C"};
         static readonly string[] AirKeys = {"F","Q","R","E","G","Space","C","Ctrl"};
         static readonly int[] Actions = {1,2,16,8,4,32,64,0};
-        static readonly int[] GroundIcons = {0,1,2,3,4,0,6};
-        static readonly int[] AirIcons = {7,8,2,5,4,3,6,9};
+        static readonly int[] GroundIcons = {0,1,2,3,4,5,6};
+        static readonly int[] AirIcons = {8,9,10,11,4,12,13,14};
         static readonly string[] Pairs = {"Tanks","Archers","Rogues","Wizards"};
         static readonly string[] Words = {
             "SWAN    I can still smell the apples. Even through the smoke.",
@@ -84,6 +52,12 @@ namespace Kingdom
         static Vector2 StickCenter => new(150,545);
         static Rect SkillRect(int i, bool air, bool touch)
         {
+            if (i>=8)
+            {
+                if (touch) return new Rect(Width-(i==8?382:260),i==8?370:254,114,102);
+                float side = i==8?1:-1;
+                return new Rect(Width/2+side*Mathf.Min(490,Width/2-60)-51,Width<1100?502:611,102,94);
+            }
             if (!touch)
             {
                 int count = air ? 8 : 7;
@@ -132,13 +106,14 @@ namespace Kingdom
                     else
                     {
                         int key = -1;
-                        for (int k=0; k<8; k++)
+                        for (int k=0; k<10; k++)
                             if (SkillRect(k,air,true).Contains(p)) { key=k; break; }
                         if (key==7 && !air)
                         {
                             if (phase==1) ToggleLock();
                             continue;
                         }
+                        if (key>=8) { queued|=key==8?128:256; continue; }
                         if (key>=0) fingers[id]=key;
                         else if (lookId<0 && p.y>155 && p.x>270 && p.x<Width-160 &&
                             !(King.ReplayVote.Value==2 || Swan.ReplayVote.Value==2)) lookId=id;
@@ -191,12 +166,10 @@ namespace Kingdom
             string leader = King.Command.Value==0 ? "MNKI" : "SWAN";
             string call = next<0 ? "Full squad" : air ? (distance>12 ? "Bond within 12 m" : "Bond +30") : Pairs[next]+"   25";
             string state = shield>0 ? $"Shield   {shield:F1}s" : bond>0 ? $"Bond   {bond:F1}s" : "Escort   "+leader;
-            Box(20,114,226,54);
-            Text(34,114,202,$"Mana  {(int)King.Mana.Value}   /   {alive} allies",touch?20:18,0x9bdcff);
-            Box(35,147,194,8,0x3f4868); Box(35,147,King.Mana.Value*1.94f,8,0x62caff);
-            Box(Width-246,107,226,61);
-            Text(Width-235,109,204,state,touch?19:17,Mint,false,true);
-            Text(Width-235,134,204,call,touch?19:17,Gold,false,true);
+            Text(34,117,234,$"Mana  {(int)King.Mana.Value}    /    {alive} allies",touch?20:18,0x9bdcff);
+            Gauge(34,148,230,12,King.Mana.Value,0x268dff);
+            Text(Width-264,103,230,state,touch?19:17,Mint,false,true);
+            Text(Width-264,130,230,call,touch?19:17,Gold,false,true);
             if (chapter != King.Sector.Value || reply != (phase==2))
             {
                 chapter=King.Sector.Value; reply=phase==2; lineAt=now;
@@ -207,32 +180,48 @@ namespace Kingdom
             if (now-lineAt < 4.6f)
             {
                 float w=Mathf.Min(650,Width-(bottom ? 664 : 40));
-                Box(dialogueX-w/2,lineY,w,48,Teal,.91f);
+                Panel(dialogueX-w/2,lineY,w,48);
                 Text(dialogueX-w/2,lineY+7,w,reply?Replies[chapter]:Words[chapter],touch?20:19,Ivory,false,true);
             }
             else if (Swan.Health.Value < 32 || King.Health.Value < 32)
             {
-                Box(dialogueX-285,lineY,570,46,Teal,.93f);
+                Panel(dialogueX-285,lineY,570,46);
                 Text(dialogueX-285,lineY+6,570,Swan.Health.Value < 32 ?
                     "MNKI    Fly high, love. I will keep them busy." :
                     "SWAN    Stay close to me. Let me heal you.",19,Ivory,false,true);
+            }
+            for (int k=8;k<=9;k++)
+            {
+                var tile=SkillRect(k,air,touch);
+                bool pair=k==8;
+                float wait=(pair?King.DuetReady.Value:local.MobilityReady.Value)-now;
+                bool offered=pair && (King.DuetUntil.Value>now || Swan.DuetUntil.Value>now);
+                Panel(tile.x,tile.y,tile.width,tile.height,offered?2:pair?1:3);
+                float cx=tile.center.x;
+                if (wait>0) Text(tile.x,tile.y+12,tile.width,$"{wait:F1}s",20,Ivory,false,true);
+                else Icon(pair?13:air?1:12,cx,tile.y+29,44);
+                Text(tile.x,tile.y+45,tile.width,pair?"Duet":air?"Dodge":"Jump",20,Ivory,false,true);
+                Text(tile.x,tile.y+67,tile.width,touch?(pair?"BOTH":"TAP"):(pair?"V":"X"),14,Gold,true,true);
             }
             if (touch)
             {
                 if (!air && phase==1)
                 {
                     var r=SkillRect(7,false,true);
-                    Box(r.x,r.y,r.width,r.height,HasLock?0x12575e:Teal,.96f);
-                    Sigil.Draw(7,r.center.x,r.y+30,39,Gold);
+                    Panel(r.x,r.y,r.width,r.height,HasLock?2:3);
+                    Icon(7,r.center.x,r.y+33,48);
                     Text(r.x,r.y+52,r.width,HasLock?"Unlock":"Lock",23,Gold,false,true);
                 }
-                Disc(StickCenter,205,Teal,.6f);
+                Disc(StickCenter,209,Gold,.77f);
+                Disc(StickCenter,202,Teal,.82f);
                 Disc(StickCenter,169,0x424866,.76f);
-                Disc(StickCenter+stick*75,80,Mint,.9f);
+                Disc(StickCenter+stick*75,86,Gold,.96f);
+                Disc(StickCenter+stick*75,78,0x16374d,.95f);
+                Icon(15,StickCenter.x+stick.x*75,StickCenter.y+stick.y*75,68);
             }
             else
             {
-                Box(mid-293,569,586,36);
+                Panel(mid-316,567,632,40);
                 Text(mid-293,573,586,air ? "WASD   Move     /     Right drag   Orbit     /     Esc   Menu" : "WASD   Move    /    Right drag   Orbit    /    Tab   Lock    /    Esc   Menu",17,Ivory,false,true);
             }
             for (int i=0;i<(air?8:7);i++)
@@ -246,13 +235,13 @@ namespace Kingdom
                 int tint = riposte ? Gold : low || blocked || cd>0 ? 0xb9bcd1 : i==0 || i==6 ? Gold : Mint;
                 float x=rect.x,y=rect.y,w=rect.width;
                 bool held=touch && (pressed & (1<<i))!=0;
-                Box(x,y,w,rect.height,held ? 0x176661 : Teal,.94f);
-                Box(x,y,w,held ? 7 : 3,tint);
-                if (cd>0) Text(x,y+6,w,$"{cd:F1}s",21,tint,false,true);
-                else Sigil.Draw((air?AirIcons:GroundIcons)[i],x+w/2,y+25,32,tint);
-                Text(x,y+43,w,riposte?"Riposte":(air?AirSkills:GroundSkills)[i],touch?23:18,Ivory,false,true);
-                string hint = touch ? (i==0 || air && (i==5 || i==7) ? "HOLD" : "TAP") : (air?AirKeys:GroundKeys)[i];
-                Text(x,y+(touch?76:69),w,low && !riposte ? "Rest" : blocked ? (air?"Closer":next<0?"Full":"Mana") : hint,touch?16:15,tint,true,true);
+                Panel(x,y,w,rect.height,held || riposte ? 2 : i==0 ? 1 : 3);
+                if (cd>0) Text(x,y+11,w,$"{cd:F1}s",21,tint,false,true);
+                else Icon((air?AirIcons:GroundIcons)[i],x+w/2,y+(touch?31:28),touch?49:42,low || blocked);
+                string name=riposte?"Riposte":(air?AirSkills:GroundSkills)[i];
+                Text(x,y+(touch?48:42),w,name,touch?20:17,Ivory,false,true);
+                string hint=touch ? (i==0 || air && (i==5 || i==7) ? "HOLD" : "TAP") : (air?AirKeys:GroundKeys)[i];
+                Text(x,y+(touch?70:63),w,low && !riposte ? "Rest" : blocked ? (air?"Closer":next<0?"Full":"Mana") : hint,15,tint,true,true);
             }
         }
     }
