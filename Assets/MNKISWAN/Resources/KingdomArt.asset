@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: c3358398284a47c7b5ca804f5edcab83, type: 3}
+  m_Name: KingdomArt
+  display: {fileID: 12800000, guid: b8a509d3b3ce60847bbafb5a38462ecf, type: 3}
+  body: {fileID: 12800000, guid: 55ec8ee3b059fbf4d98bc372920c05e2, type: 3}
+  paint: {fileID: 2100000, guid: ddeaf854849246d6871405bb4069909a, type: 2}
+  battle: {fileID: 8300000, guid: 32511c6d7e6e428b994db7f5b238d405, type: 3}
+  win: {fileID: 8300000, guid: 46d3177938904a1e8d6cb1c6dc38b308, type: 3}
+  strike: {fileID: 8300000, guid: d3a76ec0e4224490922b3539b65aefba, type: 3}
+  heal: {fileID: 8300000, guid: 18c166113ff447f68276bd2bc6c70625, type: 3}
+  dash: {fileID: 8300000, guid: 10afce690eb44ea0847225992b58cb29, type: 3}
