@@ -44,9 +44,9 @@ const meter = document.querySelector('#meter'), hint = document.querySelector('#
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 const config = {
   arguments: [],
-  dataUrl: "Build/1fa03890691e85e83e87ebec5ad31438.data.unityweb",
+  dataUrl: "Build/25971e312f1535084551698d3a2071fd.data.unityweb",
   frameworkUrl: "Build/d4be4227388bee7dc3f651dcdb622b42.framework.js.unityweb",
-  codeUrl: "Build/9b0c384609d688fa3bbae663d4f0ab11.wasm.unityweb",
+  codeUrl: "Build/630790166516a8ef14357eadb4530bf1.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "Unity",
   productName: "MNKISWAN",
@@ -58,7 +58,7 @@ function fail(error) {
   hint.textContent = 'Could not load the village. Check your connection and reload in a WebGL 2 browser.';
 }
 const loader = document.createElement('script');
-loader.src = "Build/5cc5e78d7454b72787f62b3a12ed9c5b.loader.js";
+loader.src = "Build/1538ca7e2af046e5bd74d0fde8e99678.loader.js";
 loader.onerror = fail;
 loader.onload = () => createUnityInstance(canvas, config, fraction => {
   meter.value = fraction;
