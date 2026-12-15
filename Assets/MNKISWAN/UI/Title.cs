@@ -119,6 +119,12 @@ namespace Kingdom
         float start, busy;
         bool auto, searching;
         static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void VillageExit();
+#else
+        static void VillageExit() => Application.Quit();
+#endif
         void OpenParty(bool host)
         {
             if (!online.interactable) { notice = "Waiting for sign-in. Check your connection."; return; }
@@ -254,7 +260,9 @@ namespace Kingdom
                 if (Button(x, phone?520:488, 352, "Private party" + (Web ? "" : "  /  LAN"),false,h)) page = Web ? 4 : 1;
                 if (Button(x, phone?610:547, 170, "Settings",false,h)) page = 2;
                 if (Button(x + 182, phone?610:547, 170, "How to play",false,h)) page = 6;
-                if (!Web && Button(x, 603, 168, "Exit")) Application.Quit();
+                // Phones already use the full height of the menu column.
+                if (Button(phone ? Width-188 : x, phone ? 22 : 606,
+                    phone ? 164 : Web ? 352 : 168, "Exit", false, h)) VillageExit();
                 if (!Web && Button(x + 175, 603, 177, "Cinematics")) page = 5;
             }
             else if (page == 6)
