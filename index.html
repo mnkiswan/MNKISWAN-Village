@@ -22,7 +22,8 @@ progress {margin:42px auto 0;width:min(68vw,360px);height:12px;border:1px solid 
 progress::-webkit-progress-bar {background:#100e25}
 progress::-webkit-progress-value {background:linear-gradient(#fff1a0,#ff9b38)}
 p {font-size:14px;line-height:1.7;color:#e3dcff;margin:18px auto;max-width:85vw}
-#rotate {display:none}
+#rotate, #rotate[hidden] {display:none}
+#return {font:700 16px system-ui;color:#261529;background:linear-gradient(#ffe59f,#efa042);border:2px solid #ffe6aa;border-radius:8px;padding:13px 30px;margin:6px auto;cursor:pointer}
 @media (orientation:portrait) {
 #rotate {display:grid;position:fixed;inset:0;z-index:10;place-content:center;text-align:center;background:#101630;color:#ffda94;font-size:21px;padding:24px}
 }
@@ -47,6 +48,7 @@ body {overscroll-behavior:none;overflow:hidden}
 <progress id="meter" max="1" value="0" aria-label="Game loading"></progress>
 <p id="hint" role="status">Loading the village…</p>
 <p>Two players &nbsp; • &nbsp; Two devices &nbsp; • &nbsp; Touch or keyboard<br>Host as MNKI, then choose Join as SWAN on the other device.</p>
+<button id="return" hidden>Return to title</button>
 </main>
 <script>
 const canvas = document.querySelector('#game'), splash = document.querySelector('#splash');
@@ -67,9 +69,9 @@ if (matchMedia('(pointer: coarse)').matches) {
 }
 const config = {
   arguments: matchMedia("(pointer: coarse)").matches ? ["-phone"] : [],
-  dataUrl: "Build/54be8fb63a81ae23eefd2a7c8cf63715.data.unityweb",
-  frameworkUrl: "Build/cda060e092ec6c54f5d62022c67a1983.framework.js.unityweb",
-  codeUrl: "Build/9fb2f68d7c67f7fb816a70d0b459ae79.wasm.unityweb",
+  dataUrl: "Build/dc00bde3c17f0ad50ee2103560b39de9.data.unityweb",
+  frameworkUrl: "Build/2d974e51bf29ad38cf4019db8592bfe9.framework.js.unityweb",
+  codeUrl: "Build/295cf4d5f9fb8bc3955a4c7440351df7.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "Unity",
   productName: "MNKISWAN",
@@ -81,12 +83,32 @@ function fail(error) {
   hint.textContent = 'Could not load the village. Check your connection and reload in a WebGL 2 browser.';
 }
 const loader = document.createElement('script');
-loader.src = "Build/29556719dc95e9000604bd6971cfeaeb.loader.js";
+loader.src = "Build/0b9297bd5f72b42b3cc920f732ab5198.loader.js";
 loader.onerror = fail;
 loader.onload = () => createUnityInstance(canvas, config, fraction => {
   meter.value = fraction;
   hint.textContent = fraction < .9 ? 'Loading the village   ' + Math.round(100 * fraction) + '%' : 'Preparing your homecoming…';
-}).then(() => {
+}).then(instance => {
+  window.addEventListener('village-exit', async () => {
+    document.querySelector('#rotate').hidden = true;
+    splash.hidden = false;
+    meter.hidden = true;
+    hint.nextElementSibling.hidden = true;
+    hint.textContent = 'Leaving the village…';
+    const back = document.querySelector('#return');
+    back.onclick = () => location.reload();
+    try { screen.orientation?.unlock?.(); } catch {}
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+    try {
+      await instance.Quit();
+      hint.textContent = 'Game closed. You can close this tab.';
+    } catch {
+      hint.textContent = 'Close this tab to exit the game.';
+    }
+    back.hidden = false;
+    back.focus();
+  }, {once:true});
   splash.hidden = true;
   canvas.focus();
 }).catch(fail);
