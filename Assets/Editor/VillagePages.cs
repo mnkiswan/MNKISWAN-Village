@@ -6,6 +6,8 @@ public static class VillagePages
 {
     public static void Build()
     {
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-repairSwan") >= 0)
+            MeshyHeroes.RepairSwan();
         PlayerSettings.WebGL.template = "PROJECT:Village";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;

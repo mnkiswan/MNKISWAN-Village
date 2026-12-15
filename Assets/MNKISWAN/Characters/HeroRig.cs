@@ -67,20 +67,51 @@ namespace Kingdom
             if (!air)
             {
                 CacheSole(skin.sharedMesh);
-                grip = Node("Violet edge", J("RightHand"), Vector3.zero);
-                Shape(grip, Cylinder, 0x271638, 0, 0, 0, .058f, .32f, .058f);
-                Shape(grip, Cylinder, Ink.Gold, 0, -.165f, 0, .081f, .046f, .081f);
-                Shape(grip, Cube, Ink.Gold, 0, .15f, 0, .35f, .05f, .079f);
-                Shape(grip, Cube, 0x502091, 0, .71f, 0, .162f, 1.1f, .055f);
-                Shape(grip, Cube, 0xecacff, 0, .72f, 0, .052f, 1.12f, .071f);
-                Shape(grip, Cube, 0xa050ff, 0, 1.26f, 0, .116f, .116f, .052f, 45);
-                for (int i = -1; i <= 1; i += 2)
-                {
-                    Shape(grip, Cube, 0xb56aff, i * .104f, .239f, 0, .053f, .29f, .07f, -i * 35);
-                    Shape(grip, Cube, 0xce83ff, i * .08f, .719f, 0, .014f, 1.08f, .054f);
-                }
+                grip = LanternBlade(J("RightHand"));
             }
             Debug.Log($"HERO loaded {role} {bones.Length} bones, {clips.clips.Length} clips");
+        }
+
+        static Transform LanternBlade(Transform hand)
+        {
+            var t = Node("Lantern oath", hand, Vector3.zero);
+            Shape(t, Cylinder, 0x32243d, 0, -.02f, 0, .074f, .42f, .074f);
+            for (int i = 0; i < 5; i++)
+                Shape(t, Cylinder, 0xc38849, 0, -.18f + i * .078f, 0, .08f, .019f, .08f, 12);
+            Shape(t, Cube, Ink.Gold, 0, -.26f, 0, .13f, .13f, .09f, 45);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Shape(t, Cube, Ink.Gold, side * .16f, .2f, 0, .34f, .06f, .11f, side * 23);
+                Shape(t, Cube, 0xf8b062, side * .285f, .3f, 0, .06f, .17f, .09f, -side * 14);
+                Shape(t, Cube, 0x316579, side * .13f, .28f, 0, .066f, .25f, .073f, -side * 32);
+                Shape(t, Cube, Ink.Gold, 0, .21f, .065f * side, .19f, .19f, .05f, 45);
+                Shape(t, Cube, Ink.Mint, 0, .21f, .099f * side, .11f, .11f, .05f, 45);
+            }
+            var blade = Node("Riverglass", t, Vector3.zero);
+            var verts = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            foreach (var (y, width) in new[] { (.22f,.1f), (.44f,.137f), (.53f,.105f), (1.22f,.082f), (1.51f,0f) })
+            {
+                int start = verts.Count;
+                for (int side = -1; side <= 1; side++)
+                {
+                    verts.Add(new Vector3(width * side, y, side == 0 ? .026f : 0));
+                    uv.Add(new Vector2(side, y));
+                    int i = verts.Count - 1;
+                    if (start > 0 && side != -1) tris.AddRange(new[] { i-4,i-3,i, i-4,i,i-1 });
+                }
+            }
+            var mesh = new Mesh { name = "Riverglass" };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
+            blade.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            blade.gameObject.AddComponent<MeshRenderer>().sharedMaterial = new Material(Resources.Load<Shader>("LanternSteel"));
+            var trail = Node("Comet", t, Vector3.up * 1.39f).gameObject.AddComponent<TrailRenderer>();
+            trail.time = .13f; trail.minVertexDistance = .08f;
+            trail.startWidth = .12f; trail.endWidth = 0;
+            trail.sharedMaterial = new Material(KingdomArt.Art.paint);
+            trail.sharedMaterial.SetColor("_BaseColor", Tint(0x6cf9ef));
+            return t;
         }
 
         void Direct(string bone, string child, Vector3 direction, float weight)

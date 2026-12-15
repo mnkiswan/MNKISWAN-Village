@@ -20,6 +20,7 @@ namespace Kingdom
             move = Defense.Range(p, goal) > stop ? Defense.Toward(p, goal) : Vector3.zero;
             if (local.Flying) move.y = Mathf.Clamp(3.1f + Mathf.Sin(t) - p.y, -1, 1);
             queued |= 1;
+            if (t >= local.CallReady.Value && (local.Flying ? t > 4 : local.Mana.Value >= 25)) queued |= 64;
             if (enemy >= 0 && Defense.Range(p, King.Units[enemy].Point) < (local.Flying ? 12 : 7) && t >= local.SpecialReady.Value) queued |= 8;
             if (!local.Flying && t > dodgeAt && Defense.Range(p, goal) > 7) { queued |= 2; dodgeAt = t + 6; }
             if (local.Flying && t > 3 && local.Cooldown.Value <= 0) queued |= 2;

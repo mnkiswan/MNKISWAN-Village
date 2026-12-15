@@ -14,12 +14,12 @@ namespace Kingdom
         public Transform Root { get; }
         public float Height => type == 6 ? 6.5f : type == 5 ? 2.9f : 2.2f;
 
-        public ArmyView(Fighter unit)
+        public ArmyView(Fighter unit, bool female)
         {
             type = unit.Type;
             hp = unit.HP;
             Root = Node(type < 4 ? "Village patrol" : type == 6 ? "Crown guard" : "Raider", null, unit.Point);
-            hood = new Hood(Root, type);
+            hood = new Hood(Root, type, female);
             if (type >= 4) Root.rotation = Quaternion.Euler(0, 180, 0);
             mark = Node("SWAN mark", Root, Vector3.up * Height);
             for (int s = -1; s <= 1; s += 2)

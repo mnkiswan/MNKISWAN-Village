@@ -1,12 +1,14 @@
-# MNKISWAN | Village edition
+# MNKISWAN | Homecoming
 
 [**Play MNKISWAN in your browser**](https://mnkiswan.github.io/MNKISWAN-Village/)
 
-Use two computers with a keyboard and mouse. Select **Host as MNKI** on one, then **Join as SWAN** on the other. Both players press Enter to start. Open matchmaking connects to any available host. Use **Private party** to choose a particular friend.
+MNKI and SWAN are two villagers in love. Reclaim their home together, from the orchard to the occupied citadel.
 
-The web edition has seven encounters. MNKI can parry, counterattack and spend stamina on heavy sweeps. SWAN can protect the king, mark priority targets and redirect the patrol. See the [controls](MNKISWAN.md#the-village-route).
+On two devices, choose **Host as MNKI**, then **Join as SWAN**. Both players select Ready. Open parties connect to the first available partner. For a specific friend, use **Private party**. Play in landscape on phones.
 
-![Lotus Bridge](Documentation/Village/Bridge.png)
+MNKI spends mana to summon eight defenders in pairs. SWAN marks enemies, heals allies and shares mana through Bond. [See touch controls and keyboard shortcuts](MNKISWAN.md#touch-controls).
+
+![Homecoming](Assets/MNKISWAN/Resources/Homecoming.png)
 
 [Download the earlier Windows release](https://github.com/mnkiswan/MNKISWAN-Village/releases/latest/download/MNKISWAN-Village-Win64.zip). Extract the ZIP and run **Watch Battle.cmd** for an automated demo or **Play Together.cmd** for two local players.
 

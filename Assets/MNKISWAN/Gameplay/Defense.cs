@@ -12,7 +12,8 @@ namespace Kingdom
         public static readonly string[] Names = { "Orchard Lane", "Lantern Market", "Lotus Bridge", "Blossom Square", "Jade Gardens", "Sunset Pass", "Crown Citadel" };
         public static Vector3 Shrine => Gates[King.Sector.Value];
         static readonly int[] Counts = { 6, 8, 8, 7, 9, 10, 6 };
-        static readonly Vector3[] Formation = { new(-2, 0, 2), new(-3, 0, -2), new(2, 0, 2), new(3, 0, -2) };
+        static readonly Vector3[] Formation = { new(-2, 0, 2), new(-3, 0, -2), new(2, 0, 2), new(3, 0, -2), new(2, 0, 3), new(4, 0, -3), new(-3, 0, 3), new(-4, 0, -3) };
+        public const int Patrol = 8;
         float elapsed;
         // Fallen fighters retain stable network indices but leave the simulation.
         static int First => Starts[King.Sector.Value];
@@ -20,7 +21,7 @@ namespace Kingdom
         static int[] BuildStarts()
         {
             var offsets = new int[Counts.Length];
-            offsets[0] = 4;
+            offsets[0] = Patrol;
             for (int i = 1; i < offsets.Length; i++) offsets[i] = offsets[i - 1] + Counts[i - 1];
             return offsets;
         }
@@ -93,7 +94,8 @@ namespace Kingdom
                 Debug.Log("KINGDOM both roles ready, host simulation active");
                 if (King.Phase.Value == 0)
                 {
-                    for (int i = 0; i < 4; i++) Spawn(i, Start + Formation[i]);
+                    for (int i = 0; i < Patrol; i++)
+                        King.Units.Add(new Fighter { Point = Start, Type = i % 4 });
                     Enter(0);
                 }
             }
@@ -101,14 +103,14 @@ namespace Kingdom
             King.TimeInBattle.Value = elapsed;
             StepHero(King, dt);
             StepHero(Swan, dt);
-            for (int i = 0; i < 4; i++) StepUnit(i, dt);
+            for (int i = 0; i < Patrol; i++) StepUnit(i, dt);
             for (int i = First; i < King.Units.Count; i++) StepUnit(i, dt);
             if (King.Health.Value <= 0 || Swan.Health.Value <= 0)
             {
                 King.Phase.Value = 4;
                 return;
             }
-            if (King.Defeated.Value == King.Units.Count - 4)
+            if (King.Defeated.Value == King.Units.Count - Patrol)
             {
                 King.Phase.Value = 2;
                 bool together = Range(King.Position.Value, Shrine) < 3.5f && Range(Swan.Position.Value, Shrine) < 3.5f;
@@ -129,11 +131,46 @@ namespace Kingdom
             return true;
         }
 
+        // Each pair shares a class. The second row holds their partners.
+        // Recasting after casualties restores only the missing defenders.
+        void Call(Hero h, Vector3 p)
+        {
+            if (elapsed < h.CallReady.Value) return;
+            if (h.Flying)
+            {
+                if (Range(King.Position.Value, p) > 12) return;
+                King.Mana.Value = Mathf.Min(100, King.Mana.Value + 30);
+                King.BondUntil.Value = elapsed + 6;
+                h.CallReady.Value = elapsed + 14;
+                h.Animate(7);
+                return;
+            }
+            for (int type = 0; type < 4; type++)
+            {
+                if (King.Units[type].HP > 0 && King.Units[type + 4].HP > 0) continue;
+                if (h.Mana.Value < 25) return;
+                h.Mana.Value -= 25;
+                h.CallReady.Value = elapsed + 1.2f;
+                for (int slot = type; slot < Patrol; slot += 4)
+                    if (King.Units[slot].HP == 0)
+                        King.Units[slot] = new Fighter { Type = type, HP = MaxHP(type),
+                            Point = Ground(p + Formation[slot]), Next = elapsed + .4f };
+                h.Animate(7);
+                return;
+            }
+        }
+
         void StepHero(Hero h, float dt)
         {
             if (Time.time - h.LastInput > .35f) { h.Move = Vector3.zero; h.Buttons = h.Pending = 0; }
             var p = h.Position.Value;
             bool air = h.Flying;
+            if (!air) h.Mana.Value = Mathf.Min(100, h.Mana.Value + dt * 1.25f);
+            if ((h.Pending & 64) != 0 && h.LeapUntil <= 0 && h.HeavyAt <= 0)
+            {
+                Call(h, p);
+                h.Pending &= ~64;
+            }
             if (!air)
             {
                 if (elapsed >= h.RecoverAt) h.Stamina.Value = Mathf.Min(100, h.Stamina.Value + 27 * dt);
@@ -179,7 +216,7 @@ namespace Kingdom
                     {
                         var u = King.Units[j];
                         if (Range(p, u.Point) > 8) continue;
-                        if (u.HP <= 0) continue; if (j < 4) u.HP = Mathf.Min(MaxHP(j), u.HP + 40);
+                        if (u.HP <= 0) continue; if (j < Patrol) u.HP = Mathf.Min(MaxHP(u.Type), u.HP + 40);
                         else u.Mark = 5;
                         King.Units[j] = u;
                     }
@@ -289,20 +326,24 @@ namespace Kingdom
             if (u.HP <= 0) return;
             // A shield can be weakened alone, but only SWAN's mark lets allies break it.
             u.HP = Mathf.Max(u.Mark > 0 ? 0 : 1, u.HP - (u.Mark > 0 ? damage : damage / 3));
-            if (u.HP == 0) King.Defeated.Value++;
+            if (u.HP == 0)
+            {
+                King.Defeated.Value++;
+                King.Mana.Value = Mathf.Min(100, King.Mana.Value + 3);
+            }
             King.Units[i] = u;
         }
 
         void Damage(int victim, int amount)
         {
-            if (victim < 4)
+            if (victim < Patrol)
             {
                 var ally = King.Units[victim];
                 ally.HP = Mathf.Max(0, ally.HP - amount);
                 King.Units[victim] = ally;
                 return;
             }
-            var h = victim == 4 ? King : Swan;
+            var h = victim == Patrol ? King : Swan;
             if (elapsed < h.DodgeUntil) return;
             if (h == King)
             {
@@ -319,28 +360,29 @@ namespace Kingdom
             h.Health.Value = Mathf.Max(0, h.Health.Value - amount);
         }
 
-        Vector3 At(int j) => j < 4 ? King.Units[j].Point : j == 4 ? King.Position.Value : Swan.Position.Value;
+        Vector3 At(int j) => j < Patrol ? King.Units[j].Point : j == Patrol ? King.Position.Value : Swan.Position.Value;
         void StepUnit(int i, float dt)
         {
             var u = King.Units[i];
             if (u.HP <= 0) return;
             int type = u.Type;
-            bool ally = i < 4, boss = type == 6;
+            bool ally = i < Patrol, boss = type == 6;
             float reach = Reach[type];
             int damage = Power[type];
+            if (ally && King.BondUntil.Value > elapsed) damage += 5;
             float speed = ally ? 6.25f : boss ? 4.1f : 3.4f;
             int victim = -1;
             Vector3 goal;
             if (ally)
             {
-                var leader = At(King.Command.Value == 0 ? 4 : 5);
+                var leader = At(Patrol + King.Command.Value);
                 goal = Ground(Flat(leader) + Formation[i]);
                 victim = Nearest(leader, 10, preferMarked: true);
                 if (victim >= 0) { goal = King.Units[victim].Point; if (King.Units[victim].Type == 6) reach = Mathf.Max(reach, 3.7f); }
                 if (type == 3 && elapsed >= u.Next && Range(u.Point, leader) < 10 && (King.Health.Value < 76 || Swan.Health.Value < 76))
                 {
                     var h = King.Health.Value < Swan.Health.Value ? King : Swan;
-                    h.Health.Value += 12;
+                    h.Health.Value = Mathf.Min(100, h.Health.Value + 12);
                     u.Aim = h.Position.Value; u.Sequence++; u.Next = elapsed + 3;
                     King.Units[i] = u; return;
                 }
@@ -360,7 +402,7 @@ namespace Kingdom
                 {
                     if (elapsed >= u.Impact)
                     {
-                        for (int j = 0; j < 6; j++) if (Range(At(j), u.Aim) < (boss ? 5 : 2.4f) && (boss || At(j).y < 4.5f))
+                        for (int j = 0; j < Patrol + 2; j++) if ((j >= Patrol || King.Units[j].HP > 0) && Range(At(j), u.Aim) < (boss ? 5 : 2.4f) && (boss || At(j).y < 4.5f))
                             Damage(j, boss ? 18 : type == 4 ? 7 : 10);
                         u.Impact = 0;
                         if (boss)
@@ -374,21 +416,22 @@ namespace Kingdom
                 }
                 float best = float.MaxValue;
                 goal = King.Position.Value;
-                for (int j = 0; j < 6; j++)
+                for (int j = 0; j < Patrol + 2; j++)
                 {
-                    if (j < 4 && King.Units[j].HP <= 0) continue;
+                    if (j < Patrol && King.Units[j].HP <= 0) continue;
                     var p = At(j);
                     float d = Range(p, u.Point);
+                    if (j < Patrol && King.Units[j].Type == 0) d *= .65f;
                     if (d >= best || !boss && p.y > 4.5f) continue;
                     best = d; victim = j; goal = Flat(p);
                 }
-                if (boss) { reach = 9; goal = King.Position.Value; victim = 4; }
+                if (boss) { reach = 9; goal = King.Position.Value; victim = Patrol; }
             }
             float dist = Range(goal, u.Point);
             if (dist > (victim < 0 ? .45f : reach))
             {
                 Vector3 dir = Toward(u.Point, goal);
-                for (int j = ally ? 0 : First; j < (ally ? 4 : King.Units.Count); j++)
+                for (int j = ally ? 0 : First; j < (ally ? Patrol : King.Units.Count); j++)
                 {
                     var other = King.Units[j];
                     if (j == i || other.HP <= 0) continue;

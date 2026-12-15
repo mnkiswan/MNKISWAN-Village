@@ -61,6 +61,28 @@ for name,path in zip(['MNKI','SWAN'],paths):
   indices[chosen]=[first,first+1,bones.index(attachment),0]
   weights[chosen]=np.stack((blend*(1-tip),blend*tip,1-blend,np.zeros_like(x)),1)[chosen]
   print(name,label,count)
+ if name=='SWAN':
+  # Split the lower body from the hands by welded surface connectivity below
+  # the elbows. A box selection would grab the fingers resting on the skirt.
+  mask=(y>.59)&(y<1.04)
+  labels=np.arange(len(pos))
+  keys={}
+  for i,p in enumerate(pos.round(5)):union(i,keys.setdefault(tuple(p),i))
+  for a,b,c in acc(prim['indices']).reshape(-1,3):union(a,b);union(b,c)
+  roots=np.array([find(i) for i in range(len(pos))])
+  body,count=Counter(roots).most_common(1)[0]
+  assert count==5072 and abs(x[roots==body]).max()<.2
+  cloth=(roots==body)
+  forbidden=np.isin(indices,[i for i,n in enumerate(bones) if 'Arm' in n or 'Hand' in n or 'Shoulder' in n or n.startswith('Bone_')])
+  print("SWAN lower body vertices with arm influence",np.sum(cloth & ((weights*forbidden).sum(1)>0)))
+  indices[cloth[:,None]&forbidden]=bones.index('Hips')
+  # Consolidate repeated hip entries after reassignment.
+  for j in range(1,4):
+   for k in range(j):
+    same=cloth&(indices[:,k]==indices[:,j])
+    weights[same,k]+=weights[same,j]
+    weights[same,j]=0
+  assert not np.any(weights[cloth]*np.isin(indices[cloth],np.arange(8,22)))
  order=np.argsort(-weights,axis=1)
  indices=np.take_along_axis(indices,order,1)
  weights=np.take_along_axis(weights,order,1)

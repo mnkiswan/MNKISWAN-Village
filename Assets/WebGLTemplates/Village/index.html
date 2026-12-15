@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2064%22%20fill%3D%22none%22%20stroke%3D%22%23ffbb30%22%20stroke-width%3D%226%22%20aria-hidden%3D%22true%22%3E%0A%3Cpath%20d%3D%22M60%202Q27%2034%2060%2059Q93%2034%2060%202ZM60%2059Q30%2063%2022%2016Q35%2020%2043%2029M60%2059Q90%2063%2098%2016Q85%2020%2077%2029M40%2057Q17%2058%203%2033L22%2039M80%2057Q103%2058%20117%2033L98%2039%22/%3E%0A%3C/svg%3E">
-<title>MNKISWAN • The Monkey Kingdom</title>
+<title>MNKISWAN • Homecoming</title>
 <style>
 * {box-sizing:border-box}
 body {margin:0;background:#081f22;color:#fff6df;font-family:system-ui,sans-serif}
-canvas {display:block;width:100vw;height:100dvh;outline:none}
+canvas {touch-action:none;user-select:none;-webkit-touch-callout:none;display:block;width:100vw;height:100dvh;outline:none}
 main {position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#1e5350,#092529 65%,#061a1e)}
 main[hidden] {display:none}
 svg {width:108px;margin:0 auto 22px;color:#ffcf53}
@@ -18,19 +18,25 @@ progress {margin:42px auto 0;width:min(68vw,360px);height:6px;border:0;backgroun
 progress::-webkit-progress-bar {background:#325956}
 progress::-webkit-progress-value {background:#ffcf53}
 p {font-size:14px;line-height:1.7;color:#c0dcd4;margin:18px auto;max-width:85vw}
+#rotate {display:none}
+@media (orientation:portrait) {
+#rotate {display:grid;position:fixed;inset:0;z-index:10;place-content:center;text-align:center;background:#101630;color:#ffda94;font-size:21px;padding:24px}
+}
+body {overscroll-behavior:none;overflow:hidden}
 </style>
 </head>
 <body>
+<div id="rotate">MNKISWAN<br><br>Turn your device sideways to play.</div>
 <canvas id="game" tabindex="0" aria-label="MNKISWAN co-op game"></canvas>
 <main id="splash">
 <svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
 <path d="M60 2Q27 34 60 59Q93 34 60 2ZM60 59Q30 63 22 16Q35 20 43 29M60 59Q90 63 98 16Q85 20 77 29M40 57Q17 58 3 33L22 39M80 57Q103 58 117 33L98 39"/>
 </svg>
-<small>THE MONKEY KINGDOM</small>
+<small>H O M E C O M I N G</small>
 <h1>MNKISWAN</h1>
 <progress id="meter" max="1" value="0" aria-label="Game loading"></progress>
 <p id="hint" role="status">Loading the village…</p>
-<p>Two players &nbsp; • &nbsp; Two computers &nbsp; • &nbsp; Keyboard and mouse<br>Host as MNKI, then choose Join as SWAN on the other computer.</p>
+<p>Two players &nbsp; • &nbsp; Two devices &nbsp; • &nbsp; Touch or keyboard<br>Host as MNKI, then choose Join as SWAN on the other device.</p>
 </main>
 <script>
 const canvas = document.querySelector('#game'), splash = document.querySelector('#splash');
@@ -50,7 +56,7 @@ const config = {
   companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
   productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
   productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
-  devicePixelRatio: Math.min(window.devicePixelRatio, 1, 1600 / innerWidth),
+  devicePixelRatio: Math.min(window.devicePixelRatio, 1, 1600 / Math.max(innerWidth,innerHeight)),
 };
 function fail(error) {
   console.error(error);
@@ -61,7 +67,7 @@ loader.src = "Build/{{{ LOADER_FILENAME }}}";
 loader.onerror = fail;
 loader.onload = () => createUnityInstance(canvas, config, fraction => {
   meter.value = fraction;
-  hint.textContent = fraction < .9 ? 'Loading the village   ' + Math.round(100 * fraction) + '%' : 'Preparing the kingdom…';
+  hint.textContent = fraction < .9 ? 'Loading the village   ' + Math.round(100 * fraction) + '%' : 'Preparing your homecoming…';
 }).then(() => {
   splash.hidden = true;
   canvas.focus();

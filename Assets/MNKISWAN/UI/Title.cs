@@ -8,9 +8,9 @@ namespace Kingdom
 {
     internal static class Ink
     {
-        public const int Ivory = 0xfff6df, Teal = 0x103435, Gold = 0xffcf53, Mint = 0x77ead1;
+        public const int Ivory = 0xfff6df, Teal = 0x07091c, Gold = 0xffd18a, Mint = 0x7ff2de;
         public static float Width => Screen.width / Scale;
-        static float Scale => Mathf.Min(Screen.height / 720f, Screen.width / 960f);
+        public static float Scale => Mathf.Min(Screen.height / 720f, Screen.width / 960f);
         public static void Begin()
         {
             GUI.depth = -500;
@@ -42,7 +42,8 @@ namespace Kingdom
         {
             var rect = new Rect(x, y, w, 48);
             var hover = rect.Contains(Event.current.mousePosition);
-            Box(x, y, w, 48, hover ? Mint : main ? Gold : 0x255453, 1);
+            Box(x-1, y-1, w+2, 50, main ? Gold : 0x666585);
+            Box(x, y, w, 48, hover ? Mint : main ? Gold : 0x171a39, 1);
             Text(x, y + 8, w, label, 19, hover || main ? Teal : Ivory, true, true);
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
@@ -53,7 +54,7 @@ namespace Kingdom
         SessionUIMediator sessions;
         Button online;
         Camera view; Cinema cinema; static bool introSeen;
-        Figure king, swan;
+        Texture2D mural, shade;
         string address = "127.0.0.1", code = "";
         int page;
         float start, busy;
@@ -66,7 +67,7 @@ namespace Kingdom
             searching = !host;
             Invite = notice = "";
             busy = Time.time + 45;
-            if (host) sessions.CreateSessionRequest("MNKISWAN-Village-7", false);
+            if (host) sessions.CreateSessionRequest("MNKISWAN-Homecoming-1", false);
             else sessions.QuickJoinRequest();
         }
         static bool launched;
@@ -88,16 +89,24 @@ namespace Kingdom
                 if (renderer.gameObject.scene == gameObject.scene) renderer.enabled = false;
             foreach (var light in FindObjectsByType<Light>())
                 if (light.gameObject.scene == gameObject.scene) light.enabled = false;
-            view = Grove.Build();
-            king = new Figure("MNKI", new Vector3(2.87f, 0, 0), 0);
-            swan = new Figure("SWAN", new Vector3(.52f, .62f, .6f), 1);
-            king.Holster(); king.Root.rotation = Quaternion.Euler(0, 202, 0);
-            swan.Root.rotation = Quaternion.Euler(0, 180, 0);
+            mural = Resources.Load<Texture2D>("Homecoming");
+            shade = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int i = 0; i < 128; i++)
+                shade.SetPixel(i, 0, new Color(.015f, .02f, .07f, .78f * (1 - Mathf.Pow(i/127f, 3))));
+            shade.Apply(false, true);
+            view = gameObject.AddComponent<Camera>();
+            view.clearFlags = CameraClearFlags.SolidColor;
+            view.backgroundColor = Grove.Tint(Teal);
+            view.cullingMask = 0;
+            gameObject.AddComponent<AudioListener>();
+            var theme = gameObject.AddComponent<AudioSource>();
+            theme.clip = Resources.Load<AudioClip>("Lanterns");
+            theme.loop = true; theme.volume = .46f; theme.Play();
             start = Time.time;
             auto = !launched && (Flag("-kingHost") || Flag("-kingJoin"));
             cinema = gameObject.AddComponent<Cinema>();
             if (Flag("-kingReel")) StartCoroutine(Reel());
-            else if (!Web && !auto && !introSeen) { introSeen = true; cinema.Play(0); }
+            else if (Flag("-kingIntro") && !Web && !auto && !introSeen) { introSeen = true; cinema.Play(0); }
             if (Flag("-kingDemo") && !launched) Invoke(nameof(CaptureMenu), 1);
         }
         System.Collections.IEnumerator Reel()
@@ -109,12 +118,10 @@ namespace Kingdom
             }
             Debug.Log("CINEMA reel finished");
         }
+        void OnDestroy() { if (shade) Destroy(shade); }
         void CaptureMenu() => ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "..", Flag("-kingHost") ? "Title.png" : "ClientTitle.png"));
         void Update()
         {
-            view.transform.position = new Vector3(-1.1f + Mathf.Sin(Time.time * .24f) * .2f, 2.05f, -5.2f);
-            view.transform.LookAt(new Vector3(-.04f, 1.7f, 0));
-            king.Pose(0); swan.Pose(0);
             if (auto && Time.time - start > (Flag("-kingDemo") ? 3 : 1))
             {
                 if (Flag("-kingOnline") && !online.interactable) return;
@@ -153,13 +160,22 @@ namespace Kingdom
                 sessions.ConnectionFailed = false;
             }
             Begin(); if (cinema && cinema.Busy) { cinema.Draw(); return; }
-            float x = Width * .055f;
-            Box(x - 24, 75, 409, 595, 0x092a30, .94f);
-            Box(x, 110, 52, 4, Gold);
-            Text(x, 128, 360, "THE   MONKEY   KINGDOM", 18, Mint);
-            Text(x - 2, 151, 380, "MNKISWAN", 55, Gold, true);
-            Text(x, 236, 370, "For the Kingdom We Lost.", 22);
-            Text(x, 264, 370, "For the People We Love.", 22);
+            GUI.DrawTexture(new Rect(0, 0, Width, 720), mural, ScaleMode.ScaleAndCrop);
+            float x = Mathf.Max(32, Width * .065f);
+            GUI.DrawTexture(new Rect(0, 0, x + 485, 720), shade);
+            for (int i = 0; i < 25; i++)
+            {
+                float t = Time.time * (5 + i % 6);
+                Box((i * 217 + Mathf.Sin(i + t * .07f) * 18 + Width) % Width, 720 - (i * 73 + t) % 720,
+                    3, 3, Gold, .52f + .36f * Mathf.Sin(t * .16f));
+            }
+            if (page != 0) Box(x-18, 294, 388, 355, Teal, .9f);
+            Box(x, 80, 102, 2, Gold); Box(x+250, 80, 102, 2, Gold);
+            Sigil.Draw(6, x+176, 79, 62, Gold);
+            Text(x-10, 108, 372, "MNKISWAN", 51, Ivory, true, true);
+            Text(x-8, 184, 368, "H O M E C O M I N G", 21, Gold, true, true);
+            Text(x-16, 235, 384, "They took our village while we slept.", 20, Ivory, false, true);
+            Text(x-16, 265, 384, "Tonight, we take it back together.", 20, Ivory, false, true);
             if (busy > Time.time)
             {
                 Text(x, 362, 350, "Connecting your party...", 22, Gold);
@@ -169,11 +185,27 @@ namespace Kingdom
             {
                 if (Button(x, 342, 352, online.interactable ? "Host as MNKI" : "Signing in...", true)) OpenParty(true);
                 if (Button(x, 401, 352, "Join as SWAN")) OpenParty(false);
-                Text(x, 450, 365, notice == "" ? "Open parties   /   First available partner" : notice, 15, Mint);
+                Text(x, 451, 365, notice == "" ? "Open parties   /   First available partner" : notice, 17, Mint);
                 if (Button(x, 488, 352, "Private party" + (Web ? "" : "  /  LAN"))) page = Web ? 4 : 1;
-                if (Button(x, 547, 352, "Settings")) page = 2;
+                if (Button(x, 547, 170, "Settings")) page = 2;
+                if (Button(x + 182, 547, 170, "How to play")) page = 6;
                 if (!Web && Button(x, 603, 168, "Exit")) Application.Quit();
                 if (!Web && Button(x + 175, 603, 177, "Cinematics")) page = 5;
+            }
+            else if (page == 6)
+            {
+                string[] lines = {
+                    "Stay together. Reclaim all seven districts.",
+                    "MNKI  /  Spend 25 mana to call two allies.",
+                    "Parry a red strike, then counter with Attack.",
+                    "SWAN  /  Mark foes so they can fall.",
+                    "Use Bond within 12 m to restore 30 mana",
+                    "and boost your squad for six seconds.",
+                    "Clear each area. Stand in the rings together.",
+                    "Move with WASD or the stick. Drag to orbit."
+                };
+                for (int i = 0; i < lines.Length; i++) Text(x, 306 + i*31, 358, lines[i], 17, i == 1 || i == 3 ? Gold : Ivory);
+                if (Button(x, 573, 352, "Back")) page = 0;
             }
             else if (page == 5)
             {

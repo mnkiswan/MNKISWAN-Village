@@ -18,6 +18,9 @@ namespace Kingdom
         public readonly NetworkVariable<float> WardUntil = new();
         public readonly NetworkVariable<float> WardReady = new();
         public readonly NetworkVariable<float> RiposteUntil = new();
+        public readonly NetworkVariable<float> Mana = new(75);
+        public readonly NetworkVariable<float> CallReady = new();
+        public readonly NetworkVariable<float> BondUntil = new();
         internal float RecoverAt, HeavyAt, ParryReady;
         internal int Combo;
         internal float LeapUntil;
@@ -68,7 +71,7 @@ namespace Kingdom
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void SkillRpc(int buttons)
         {
-            Pending |= buttons & 62;
+            Pending |= buttons & 126;
             LastInput = Time.time;
         }
 

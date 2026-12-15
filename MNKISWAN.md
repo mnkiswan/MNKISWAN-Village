@@ -1,18 +1,28 @@
-# MNKISWAN • The Monkey Kingdom
+# MNKISWAN • Homecoming
 
-*For the Kingdom We Lost. For the People We Love.*
+*They took our village while we slept. Tonight, we take it back together.*
 
-A two-player browser and Windows adventure. The host plays MNKI, the Monkey King. The joining player plays SWAN, the Swan Princess. A role belongs to one connection for the entire session.
+MNKI and SWAN are two villagers in love. They return to free their neighbors from the occupying Crown Guard. The host plays MNKI and the joining player plays SWAN. A role belongs to one connection for the entire session.
 
 ## Browser edition
 
-Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) in a desktop browser on each computer. Keep both tabs in the foreground. One player selects **Host as MNKI**. When the village loads, the second selects **Join as SWAN**. Both select Ready or press Enter. Unity Authentication signs players in anonymously. Unity Relay carries gameplay traffic.
+Open [MNKISWAN Village](https://mnkiswan.github.io/MNKISWAN-Village/) on two devices with WebGL 2 enabled. Turn phones sideways. Keep both tabs in the foreground. One player selects **Host as MNKI**. When the village loads, the second selects **Join as SWAN**. Both select Ready or press Enter. Unity Authentication signs players in anonymously. Unity Relay carries gameplay traffic.
 
 Open parties accept any matching player. For a guaranteed pairing, choose **Private party** on both devices, host and share the displayed code. Use the same edition and version on both devices. If the host leaves, the match ends. Browser play skips the desktop films and LAN options.
 
+### Touch controls
+
+Use the left stick to move and drag on open ground to orbit. Hold **Attack** or **Mark** while moving. Tap the other abilities when their cooldown ends. SWAN holds **Rise** or **Lower** to change altitude. Tap **Menu** to leave. If a phone runs low on memory, close other tabs before loading.
+
+### The sword and the bond
+
+MNKI starts with 75 mana. Tap **Summon** or press **C** to call the next pair through the magic sword. Each cast costs 25 mana. Each class has one woman and one man. Tanks draw nearby enemies, archers attack at range, rogues strike rapidly, and wizards heal injured villagers. A later cast replaces missing defenders in the first incomplete pair. The roster holds eight.
+
+The blue bar shows mana and the green bar below it shows stamina. Mana regenerates at 1.25 per second and each defeated enemy restores 3. SWAN can use **Bond** within 12 meters to restore 30 mana and give each soldier 5 extra damage per hit for six seconds. Bond recharges in 14 seconds.
+
 ## Windows edition
 
-Start **MNKISWAN.exe** for the opening and main menu. Use **Cinematics** to choose any film. The two-player launchers go directly to the village prologue. The ready screen waits for both players. After victory, the stage-clear film plays. Space, Escape and the Skip button dismiss a film locally. **Watch Cinematics.cmd** plays all five unique movies in order. Some supplied films show illustrative game interfaces and counters. These are prerecorded and cannot accept input.
+The original Windows release is an earlier version. Start **MNKISWAN.exe** for its opening and main menu. Use **Cinematics** to choose any film. The two-player launchers go directly to the village prologue. The ready screen waits for both players. After victory, the stage-clear film plays. Space, Escape and the Skip button dismiss a film locally. **Watch Cinematics.cmd** plays all five unique movies in order. Some supplied films show illustrative game interfaces and counters. These are prerecorded and cannot accept input.
 
 ## Play together
 
@@ -28,7 +38,7 @@ Start **MNKISWAN.exe** for the opening and main menu. Use **Cinematics** to choo
 
 Follow the road north through Orchard Lane, Lantern Market and Lotus Bridge to Blossom Square. Continue to Jade Gardens on the left, Sunset Pass on the right and the Crown Guard at Crown Citadel. Hooded skeletons rush the patrol while violet raiders attack from a distance. Follow the direction and distance at the top of the screen. Right-drag to turn the camera. Defeat each group, then bring both heroes inside the glowing rings for 2.5 seconds to secure the checkpoint and recover 25 health. SWAN can hover above it. If either hero falls, the party loses.
 
-SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort target. Unmarked enemies survive at one health. MNKI cleaves nearby enemies. A tank, rogue, archer and mage support the team. The mage can heal an injured hero. The allies have green health bars and stay down if defeated. Keep them inside SWAN's healing pulse. Move out of the red circles before impact. SWAN can fly above ranged attacks. The boss hits airborne targets and calls reinforcements at half health.
+SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort target. Unmarked enemies survive at one health. MNKI cleaves nearby enemies. The summoned defenders have green health bars. Recast Summon to bring fallen defenders back. Keep them inside SWAN's healing pulse. Move out of the red circles before impact. SWAN can fly above ranged attacks. The boss hits airborne targets and calls reinforcements at half health.
 
 | Input | MNKI • Freedom | SWAN • Strategy |
 | --- | --- | --- |
@@ -36,6 +46,7 @@ SWAN marks enemies in gold. Soldiers prioritize marked enemies near their escort
 | Hold right mouse and drag | Orbit | Orbit |
 | Hold F or left mouse | Combo with a violet sweep on every third consecutive strike | Mark nearby enemies and damage exposed targets with a golden ray |
 | Left Shift or Q | Dodge in the movement direction | Pulse to heal allies, mark threats |
+| C | Summon defenders | Share mana and empower the squad |
 | R | Parry for 0.32 seconds. Time it just before impact, then use F within 1.6 seconds for a riposte | Protect MNKI from damage for 4 seconds anywhere on the map. Recharges in 13 seconds |
 | G | Wind up a heavy sweep for 0.46 seconds | Switch the squad between escorting MNKI and SWAN |
 | E | Order the squad to escort MNKI or SWAN | Sunburst marks and damages enemies within 6 m of the target every 7 seconds |
@@ -65,6 +76,10 @@ Install WebGL support for the same Unity editor. Run the following in PowerShell
 ```
 
 Serve `Builds/Village` over HTTP for testing. The Pages branch contains `index.html`, `Build/`, `StreamingAssets/UnityServicesProjectConfiguration.json`, license notices and `.nojekyll`. The browser does not need the Windows films in StreamingAssets. The template caps rendering resolution and uses Unity's gzip fallback on static hosting.
+
+## Homecoming assets
+
+Run `python ArtSource/score.py` with NumPy to regenerate the music and cues. The project includes the painted menu background, procedural icons and the LanternSteel shader. To reapply SWAN’s clothing weights after changing the source GLB, run `python ArtSource/prepare.py`, then add `-repairSwan` to the Unity browser build command. The repair checks vertex count and order before modifying the mesh.
 
 ## Editing the battle
 

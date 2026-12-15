@@ -14,6 +14,37 @@ public static class MeshyHeroes
         AssetDatabase.SaveAssets();
         Verify();
     }
+    // Update the weights without replacing materials, animation assets or prefab overrides.
+    public static void RepairSwan()
+    {
+        using var r = new BinaryReader(File.OpenRead("Logs/SWAN.rig"));
+        int bones = r.ReadInt32(), extra = r.ReadInt32();
+        for (int i = 0; i < bones + extra; i++)
+        {
+            int length = r.ReadInt32();
+            r.ReadBytes(length + 16 + (i < bones ? 16 : 0));
+        }
+        int count = r.ReadInt32();
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(Art+"SWANMesh.asset");
+        if (mesh.vertexCount != count) throw new System.Exception("SWAN vertex count mismatch");
+        var vertices = mesh.vertices;
+        for (int i=0; i<count; i++)
+            if ((vertices[i]-new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle())).sqrMagnitude > 1e-9f)
+                throw new System.Exception("SWAN vertex order mismatch");
+        r.ReadBytes(count*20);
+        var weights = new BoneWeight[count];
+        for (int i=0; i<count; i++)
+            weights[i] = new BoneWeight { boneIndex0=r.ReadInt32(), boneIndex1=r.ReadInt32(), boneIndex2=r.ReadInt32(), boneIndex3=r.ReadInt32() };
+        for (int i=0; i<count; i++)
+        {
+            weights[i].weight0=r.ReadSingle(); weights[i].weight1=r.ReadSingle();
+            weights[i].weight2=r.ReadSingle(); weights[i].weight3=r.ReadSingle();
+        }
+        mesh.boneWeights = weights;
+        EditorUtility.SetDirty(mesh);
+        AssetDatabase.SaveAssets();
+        Debug.Log("SWAN repaired " + count);
+    }
     public static void Verify(){
         foreach(string role in new[]{"MNKI","SWAN"}){
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/MNKISWAN/Resources/"+role+".prefab");
